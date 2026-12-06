@@ -68,6 +68,7 @@ main{padding:20px max(4vw,16px) 40px;max-width:1400px;margin:0 auto}
 .kmlinfo{font-size:14px;color:var(--mute)}
 .pop .desc{max-height:120px;overflow:auto;font-size:13px}
 .legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;margin-top:10px}
+.chk td,.chk th{padding:6px 8px;text-align:start;border-bottom:1px solid #0001;vertical-align:top}.chk .bad{color:#b3261e;font-weight:600}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid #fff;box-shadow:0 0 0 1px #0004}
 .pop{font:14px/1.4 Inter,sans-serif;width:240px}
 .blbl{background:none;border:0;box-shadow:none;padding:0;font:600 12px/1 Inter,sans-serif;white-space:nowrap;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000}
@@ -202,6 +203,8 @@ footer{padding:16px max(4vw,16px);font-size:13px;color:var(--mute);border-top:1p
   </div>
   <div id="mapwrap"><div id="map"></div></div>
   <div class="legend" id="legend"></div>
+  <div class="toolbar" style="margin-top:12px"><button type="button" class="btn ghost" id="chkBtn" aria-expanded="false" hidden></button></div>
+  <div id="chkOut" hidden></div>
  </section>
 
  <section class="view" id="v-works">
@@ -371,10 +374,29 @@ function loadBoundaries(){
     L.geoJSON(g,{pane:'bnd',style:()=>style,onEachFeature:(f,l)=>{l.bindPopup(bndPop(f.properties,kind),{maxWidth:260});
       const t=kind==='comp'?f.properties.comp:f.properties.beat;if(t)labels.addLayer(L.tooltip({permanent:true,direction:'center',className:'blbl '+kind,interactive:false}).setLatLng(labelPt(f)).setContent(esc(t)))}}).eachLayer(l=>grp.addLayer(l));
     const upd=()=>{const on=map.hasLayer(grp)&&map.getZoom()>=minZ;if(on&&!map.hasLayer(labels))labels.addTo(map);if(!on&&map.hasLayer(labels))map.removeLayer(labels)};
-    map.on('zoomend overlayadd overlayremove',upd);upd()}).catch(()=>{});
+    map.on('zoomend overlayadd overlayremove',upd);upd();renderChk()}).catch(()=>{});
   mkLayer('kml/compartments.geojson','comp',compL,{color:'#ffffff',weight:1.2,opacity:.85,dashArray:'4 3',fill:true,fillOpacity:0},13);
   mkLayer('kml/beats.geojson','beat',beatL,{color:'#ffe14d',weight:2.5,opacity:.95,fill:false},11);
 }
+// Location check: compare each work's sheet beat / compartment with the boundary map at its coordinates
+const nm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function chkRows(){if(!BND.beat||!BND.comp)return null;const out=[];
+  ALL.filter(d=>d.hasGeo).forEach(d=>{const c=findIn(BND.comp,d.latN,d.lngN),b=findIn(BND.beat,d.latN,d.lngN);
+    const mb=b?b.properties.beat:(c?c.properties.beat:''),mc=c?c.properties.comp:'',iss=[];
+    if(!b&&!c)iss.push('Point is outside all beat boundaries');
+    else if(d.beat&&nm(d.beat)!==nm(mb))iss.push('Beat differs');
+    const sc=String(d.comp||'').match(/\d+/g)||[];
+    if(sc.length){if(!c)iss.push('Point is outside all compartments');else if(!sc.includes(String(Number(mc))))iss.push('Compartment differs')}
+    if(iss.length)out.push({d,mb,mc,iss})});return out}
+function renderChk(){const rows=chkRows(),btn=$('#chkBtn');if(!rows){btn.hidden=true;return}btn.hidden=false;
+  const open=btn.getAttribute('aria-expanded')==='true';
+  btn.textContent=rows.length?`${open?'Hide':'Show'} location check: ${rows.length} work${rows.length>1?'s':''} don't match the boundary map`:'Location check: all works match the boundary map';
+  $('#chkOut').hidden=!open||!rows.length;
+  $('#chkOut').innerHTML=rows.length?`<p style="font-size:14px;color:var(--mute)">The beat and compartment in the sheet are compared with the beat and compartment boundaries at each work's latitude and longitude. Either the coordinates or the sheet entry may need correcting. This list updates when the sheet changes.</p>
+  <div class="scroll"><table class="chk"><thead><tr><th>ID</th><th>Location</th><th>Sheet: beat · comp.</th><th>Boundary map: beat · comp.</th><th>Issue</th></tr></thead><tbody>${rows.map(({d,mb,mc,iss})=>`<tr><td><a href="#" data-chk="${esc(d.id)}">${esc(d.id)}</a></td><td>${esc(d.location)}</td><td>${esc(d.beat)}${d.comp?' · '+esc(d.comp):''}</td><td>${esc(mb||'none')}${mc?' · '+esc(mc):''}</td><td class="bad">${iss.join('; ')}</td></tr>`).join('')}</tbody></table></div>`:''}
+$('#chkBtn').addEventListener('click',()=>{const b=$('#chkBtn');b.setAttribute('aria-expanded',b.getAttribute('aria-expanded')==='true'?'false':'true');renderChk()});
+$('#chkOut').addEventListener('click',e=>{const a=e.target.closest('[data-chk]');if(!a)return;e.preventDefault();const d=ALL.find(x=>x.id===a.dataset.chk);
+  $('#map').scrollIntoView({behavior:'smooth',block:'center'});map.setView([d.latN,d.lngN],15);mk.eachLayer(l=>{const p=l.getLatLng();if(p.lat===d.latN&&p.lng===d.lngN)l.openPopup()})});
 function fitAll(){const B=L.latLngBounds([]);[mk,kmlL].forEach(g=>{if(g&&map.hasLayer(g)&&g.getLayers().length)B.extend(g.getBounds())});if(B.isValid())map.fitBounds(B.pad(.15),{maxZoom:16})}
 function renderMap(R){
   if(typeof L==='undefined'){$('#map').innerHTML='<div class="empty">The map library could not load. Check the internet connection.</div>';return}
@@ -402,6 +424,7 @@ function renderMap(R){
   $('#legend').innerHTML=uniq(R,'structure').map(s=>`<span><i style="background:${colorOf[s]}"></i>${esc(s)} (${R.filter(d=>d.structure===s).length})</span>`).join('')+
     (R.some(d=>!d.hasGeo)?`<span>${R.filter(d=>!d.hasGeo).length} works have no coordinates</span>`:'')+
     `<span>${kmlL.getLayers().length} KML shapes from the sheet</span>`;
+  renderChk();
 }
 const COLS=[['id','ID'],['division','Division'],['range','Range'],['section','Section'],['beat','Beat'],['comp','Comp.'],['location','Location'],['scheme','Scheme'],['year','Year'],['structure','Structure'],['lat','Latitude'],['lng','Longitude'],['date','Photo date']];
 function renderWorks(R){
