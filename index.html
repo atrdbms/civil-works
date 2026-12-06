@@ -70,6 +70,8 @@ main{padding:20px max(4vw,16px) 40px;max-width:1400px;margin:0 auto}
 .legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;margin-top:10px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:2px solid #fff;box-shadow:0 0 0 1px #0004}
 .pop{font:14px/1.4 Inter,sans-serif;width:240px}
+.blbl{background:none;border:0;box-shadow:none;padding:0;font:600 12px/1 Inter,sans-serif;white-space:nowrap;text-shadow:0 0 3px #000,0 0 3px #000,0 0 2px #000}
+.blbl:before{display:none}.blbl.beat{color:#ffe14d;font-size:13px}.blbl.comp{color:#fff}
 .pop img{width:100%;height:150px;object-fit:cover;border-radius:6px;background:#ddd}
 .pop b{font-family:Outfit,sans-serif;font-size:16px}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
@@ -255,7 +257,7 @@ const SNAP=[["ID_No","DIVISION","RANGE","SECTION","BEAT","COMP_NO","Location","S
 
 const DIMS=[['division','Division'],['range','Range'],['section','Section'],['beat','Beat'],['scheme','Scheme'],['year','Year'],['structure','Structure']];
 const PAL=['#e8791d','#2f9e5b','#2b7bd6','#c23b6b','#8a5cd1','#d4a514','#16a3a3','#7a4b2a','#5d7a1f','#e04a3a'];
-let ALL=[], F={}, q='', worksMode='cards', sortKey='id', sortDir=1, map, mk, kmlL, upL, KG=null, colorOf={};
+let ALL=[], F={}, q='', worksMode='cards', sortKey='id', sortDir=1, map, mk, kmlL, upL, beatL, compL, BND={}, KG=null, colorOf={};
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=h=>String(h||'').toLowerCase().replace(/[^a-z]/g,'');
 const KEY={idno:'id',division:'division',range:'range',section:'section',beat:'beat',compno:'comp',location:'location',scheme:'scheme',year:'year',structure:'structure',latitude:'lat',longitude:'lng',photourl:'photo',kmlfile:'kml',picturetakendate:'date'};
@@ -351,7 +353,28 @@ $('#charts').addEventListener('click',e=>{const b=e.target.closest('.bar');if(b)
 function popup(d){return `<div class="pop">${d.thumb?`<img src="${d.thumb}" alt="Photo of work ${esc(d.id)}" loading="lazy" data-big="${d.big}" data-cap="${esc(d.id+' · '+d.structure+' · '+d.location)}">`:''}
   <b>${esc(d.structure)} · ID ${esc(d.id)}</b><br>${esc(d.location)}<br>${esc(d.range)} range · ${esc(d.beat)} beat${d.comp?' · Comp. '+esc(d.comp):''}<br>${esc(d.scheme)} · ${esc(d.year)}${d.date?' · Photo '+esc(d.date):''}<br>
   ${d.hasGeo?`<span style="font-size:12px">${d.latN.toFixed(6)}, ${d.lngN.toFixed(6)}</span><br>
-  <a href="https://www.google.com/maps/search/?api=1&query=${d.latN},${d.lngN}" target="_blank" rel="noopener">Open in Google Maps</a>`:''}${/^https?:/i.test(d.kml)?` · <a href="${esc(d.kml)}" target="_blank" rel="noopener">KML file</a>`:''}</div>`}
+  ${bndAt(d)}<a href="https://www.google.com/maps/search/?api=1&query=${d.latN},${d.lngN}" target="_blank" rel="noopener">Open in Google Maps</a>`:''}${/^https?:/i.test(d.kml)?` · <a href="${esc(d.kml)}" target="_blank" rel="noopener">KML file</a>`:''}</div>`}
+// Beat and compartment boundaries (kml/beats.geojson, kml/compartments.geojson, built by scripts/build-boundaries.mjs)
+function inRing(x,y,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
+function inGeom(x,y,g){const P=g.type==='Polygon'?[g.coordinates]:g.coordinates;return P.some(p=>inRing(x,y,p[0])&&!p.slice(1).some(h=>inRing(x,y,h)))}
+function findIn(fc,lat,lng){return fc?fc.features.find(f=>inGeom(lng,lat,f.geometry)):null}
+function bndAt(d){const c=findIn(BND.comp,d.latN,d.lngN),b=findIn(BND.beat,d.latN,d.lngN);if(!c&&!b)return'';const p=(c||b).properties;
+  return `<span style="font-size:12px;color:#555">From boundary map: ${c?'Comp. '+esc(c.properties.comp)+' · ':''}${esc((b||c).properties.beat)} beat · ${esc(p.range)} range</span><br>`}
+function bndPop(p,kind){const rows=kind==='comp'?[['Compartment',p.comp],['Block',p.block],['Beat',p.beat],['Section',p.section],['Range',p.range],['Division',p.division],['Remarks',p.remarks]]:[['Beat',p.beat],['Section',p.section],['Range',p.range],['Division',p.division],['Area',p.areaHa?p.areaHa.toFixed(1)+' ha':'']];
+  return `<div class="pop"><b>${kind==='comp'?'Compartment '+esc(p.comp):esc(p.beat)+' beat'}</b><br>${rows.filter(r=>r[1]).map(([k,v])=>`${k}: ${esc(v)}`).join('<br>')}</div>`}
+function labelPt(f){const b=L.geoJSON(f).getBounds(),c=b.getCenter();if(inGeom(c.lng,c.lat,f.geometry))return c;
+  // centre falls outside (odd shape): scan a grid for an inside point
+  for(let i=1;i<10;i++)for(let j=1;j<10;j++){const la=b.getSouth()+(b.getNorth()-b.getSouth())*i/10,ln=b.getWest()+(b.getEast()-b.getWest())*j/10;if(inGeom(ln,la,f.geometry))return L.latLng(la,ln)}return c}
+function loadBoundaries(){
+  const mkLayer=(url,kind,grp,style,minZ)=>fetch(url).then(r=>r.ok?r.json():null).then(g=>{if(!g)return;BND[kind]=g;
+    const labels=L.layerGroup();
+    L.geoJSON(g,{pane:'bnd',style:()=>style,onEachFeature:(f,l)=>{l.bindPopup(bndPop(f.properties,kind),{maxWidth:260});
+      const t=kind==='comp'?f.properties.comp:f.properties.beat;if(t)labels.addLayer(L.tooltip({permanent:true,direction:'center',className:'blbl '+kind,interactive:false}).setLatLng(labelPt(f)).setContent(esc(t)))}}).eachLayer(l=>grp.addLayer(l));
+    const upd=()=>{const on=map.hasLayer(grp)&&map.getZoom()>=minZ;if(on&&!map.hasLayer(labels))labels.addTo(map);if(!on&&map.hasLayer(labels))map.removeLayer(labels)};
+    map.on('zoomend overlayadd overlayremove',upd);upd()}).catch(()=>{});
+  mkLayer('kml/compartments.geojson','comp',compL,{color:'#ffffff',weight:1.2,opacity:.85,dashArray:'4 3',fill:true,fillOpacity:0},13);
+  mkLayer('kml/beats.geojson','beat',beatL,{color:'#ffe14d',weight:2.5,opacity:.95,fill:false},11);
+}
 function fitAll(){const B=L.latLngBounds([]);[mk,kmlL].forEach(g=>{if(g&&map.hasLayer(g)&&g.getLayers().length)B.extend(g.getBounds())});if(B.isValid())map.fitBounds(B.pad(.15),{maxZoom:16})}
 function renderMap(R){
   if(typeof L==='undefined'){$('#map').innerHTML='<div class="empty">The map library could not load. Check the internet connection.</div>';return}
@@ -362,7 +385,8 @@ function renderMap(R){
       'OpenStreetMap':L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'})};
     map=L.map('map',{layers:[base['Google satellite + labels']]}).setView([16.3,78.7],10);
     mk=L.featureGroup().addTo(map);kmlL=L.featureGroup().addTo(map);upL=L.featureGroup().addTo(map);
-    L.control.layers(base,{'Work locations':mk,'KML shapes from sheet':kmlL,'Loaded KML file':upL}).addTo(map);L.control.scale().addTo(map);
+    map.createPane('bnd').style.zIndex=350;beatL=L.featureGroup().addTo(map);compL=L.featureGroup().addTo(map);
+    L.control.layers(base,{'Work locations':mk,'KML shapes from sheet':kmlL,'Loaded KML file':upL,'Beat boundaries':beatL,'Compartment boundaries':compL}).addTo(map);loadBoundaries();L.control.scale().addTo(map);
     const FS=L.Control.extend({onAdd(){const b=L.DomUtil.create('button','fsbtn leaflet-bar');b.type='button';b.title='Full screen';b.setAttribute('aria-label','Toggle full screen');b.textContent='⛶';L.DomEvent.on(b,'click',e=>{L.DomEvent.stop(e);toggleFs()});return b}});
     new FS({position:'topleft'}).addTo(map);
   }
@@ -371,9 +395,9 @@ function renderMap(R){
     L.geoJSON({type:'FeatureCollection',features:KG.features.filter(f=>ids.has(String(f.properties.workId)))},{
       style:f=>{const d=ALL.find(x=>x.id===String(f.properties.workId));return{color:d?colorOf[d.structure]:'#ffd400',weight:3,opacity:.95,fillOpacity:.25}},
       pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:5}),
-      onEachFeature:(f,l)=>{const d=ALL.find(x=>x.id===String(f.properties.workId));if(d)l.bindPopup(popup(d),{maxWidth:260}).bindTooltip(d.id+' · '+d.structure+(f.properties.name?' · '+f.properties.name:''))}
+      onEachFeature:(f,l)=>{const d=ALL.find(x=>x.id===String(f.properties.workId));if(d)l.bindPopup(()=>popup(d),{maxWidth:260}).bindTooltip(d.id+' · '+d.structure+(f.properties.name?' · '+f.properties.name:''))}
     }).eachLayer(l=>kmlL.addLayer(l))}
-  R.filter(d=>d.hasGeo).forEach(d=>L.circleMarker([d.latN,d.lngN],{radius:8,color:'#fff',weight:2,fillColor:colorOf[d.structure],fillOpacity:.95}).bindPopup(popup(d),{maxWidth:260}).bindTooltip(d.id+' · '+d.structure).addTo(mk));
+  R.filter(d=>d.hasGeo).forEach(d=>L.circleMarker([d.latN,d.lngN],{radius:8,color:'#fff',weight:2,fillColor:colorOf[d.structure],fillOpacity:.95}).bindPopup(()=>popup(d),{maxWidth:260}).bindTooltip(d.id+' · '+d.structure).addTo(mk));
   if($('#v-map').classList.contains('on'))fitAll();else map.__fitted=0;
   $('#legend').innerHTML=uniq(R,'structure').map(s=>`<span><i style="background:${colorOf[s]}"></i>${esc(s)} (${R.filter(d=>d.structure===s).length})</span>`).join('')+
     (R.some(d=>!d.hasGeo)?`<span>${R.filter(d=>!d.hasGeo).length} works have no coordinates</span>`:'')+
