@@ -1,6 +1,7 @@
 /**
- * ATR Forest Civil Works – "Add record" receiver.
- * Saves a record sent by the website into the "works" sheet and the photo into the works_Images Drive folder.
+ * ATR Forest Civil Works – "Add record" and "Edit work" receiver.
+ * Saves a record sent by the website into the "works" sheet and the photo into the works_Images Drive folder,
+ * or (action "update") changes an existing row found by its ID_No.
  *
  * Setup (once), signed in as the Google account that owns the sheet and the photo folder:
  *  1. Open the civil-works Google Sheet > Extensions > Apps Script. Delete what is there, paste this file, Save.
@@ -20,7 +21,7 @@ function setPin() {
 }
 
 function doGet() {
-  return out({ ok: true, service: 'ATR civil works add-record' });
+  return out({ ok: true, service: 'ATR civil works add-record', update: true });
 }
 
 function doPost(e) {
@@ -32,6 +33,7 @@ function doPost(e) {
     for (const k of ['year', 'division', 'range', 'section', 'beat', 'structure']) {
       if (!String(d[k] || '').trim()) return out({ ok: false, error: 'Missing ' + k });
     }
+    if (d.action === 'update') return updateRecord(d);
     if (!d.photo) return out({ ok: false, error: 'Missing photo' });
 
     const lock = LockService.getScriptLock();
@@ -87,6 +89,57 @@ function doPost(e) {
     }
   } catch (err) {
     return out({ ok: false, error: String(err && err.message || err) });
+  }
+}
+
+/** Edit an existing work, found by its ID_No. A new photo or KML file is optional; without one the old link is kept. */
+function updateRecord(d) {
+  const id = String(d.id || '').trim();
+  if (!id) return out({ ok: false, error: 'Missing ID' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(SHEET_NAME);
+    const vals = sh.getDataRange().getValues();
+    const head = vals[0].map(String);
+    const norm = h => h.toLowerCase().replace(/[^a-z]/g, '');
+    const col = n => head.findIndex(h => norm(h) === n);
+    const ic = col('idno');
+    let r = -1;
+    for (let i = 1; i < vals.length; i++) if (String(vals[i][ic]).trim() === id) { r = i; break; }
+    if (r < 0) return out({ ok: false, error: 'Work ID ' + id + ' was not found in the sheet' });
+    const rowNo = r + 1, now = new Date();
+    const num = v => (String(v || '').trim() !== '' && !isNaN(Number(v))) ? Number(v) : String(v || '').trim();
+    const set = (k, v, fmt) => { const i = col(k); if (i < 0) return; const c = sh.getRange(rowNo, i + 1); if (fmt) c.setNumberFormat(fmt); c.setValue(v); };
+    set('division', String(d.division).trim());
+    set('range', String(d.range).trim());
+    set('section', String(d.section).trim());
+    set('beat', String(d.beat).trim());
+    set('compno', num(d.comp));
+    set('location', String(d.location || '').trim());
+    set('scheme', String(d.scheme || '').trim());
+    set('year', String(d.year).trim(), '@');
+    set('structure', String(d.structure).trim());
+    set('latitude', num(d.lat));
+    set('longitude', num(d.lng));
+    let photoUrl = '', kmlUrl = '';
+    if (d.photo) {
+      const name = id + '.Photo.' + Utilities.formatDate(now, TZ, 'HHmmss') + '.jpg';
+      const file = DriveApp.getFolderById(FOLDER_ID).createFile(Utilities.newBlob(Utilities.base64Decode(String(d.photo).split(',').pop()), 'image/jpeg', name));
+      photoUrl = 'https://drive.google.com/file/d/' + file.getId() + '/view';
+      set('photourl', photoUrl);
+      set('picturetakendate', Utilities.parseDate(Utilities.formatDate(now, TZ, 'yyyy-MM-dd'), TZ, 'yyyy-MM-dd'), 'dd/mm/yyyy');
+    }
+    if (d.kml) {
+      const ext = d.kmlType === 'kmz' ? 'kmz' : 'kml';
+      const mime = ext === 'kmz' ? 'application/vnd.google-earth.kmz' : 'application/vnd.google-earth.kml+xml';
+      const kf = DriveApp.getFolderById(FOLDER_ID).createFile(Utilities.newBlob(Utilities.base64Decode(String(d.kml)), mime, id + '.KML.' + Utilities.formatDate(now, TZ, 'HHmmss') + '.' + ext));
+      kmlUrl = 'https://drive.google.com/file/d/' + kf.getId() + '/view';
+      set('kmlfile', kmlUrl);
+    }
+    return out({ ok: true, id: id, updated: true, photo: photoUrl, kml: kmlUrl });
+  } finally {
+    lock.releaseLock();
   }
 }
 
