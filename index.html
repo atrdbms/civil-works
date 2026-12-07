@@ -414,7 +414,7 @@ function renderMap(R){
       'OpenStreetMap':L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'})};
     map=L.map('map',{layers:[base['Google satellite + labels']]}).setView([16.3,78.7],10);
     mk=L.featureGroup().addTo(map);kmlL=L.featureGroup().addTo(map);upL=L.featureGroup().addTo(map);
-    map.createPane('bnd').style.zIndex=350;beatL=L.featureGroup().addTo(map);compL=L.featureGroup().addTo(map);
+    map.createPane('bnd').style.zIndex=350;beatL=L.featureGroup();compL=L.featureGroup(); // off by default; tick them in the layer menu
     L.control.layers(base,{'Work locations':mk,'KML shapes from sheet':kmlL,'Loaded KML file':upL,'Beat boundaries':beatL,'Compartment boundaries':compL}).addTo(map);loadBoundaries();L.control.scale().addTo(map);
     const FS=L.Control.extend({onAdd(){const b=L.DomUtil.create('button','fsbtn leaflet-bar');b.type='button';b.title='Full screen';b.setAttribute('aria-label','Toggle full screen');b.textContent='⛶';L.DomEvent.on(b,'click',e=>{L.DomEvent.stop(e);toggleFs()});return b}});
     new FS({position:'topleft'}).addTo(map);
