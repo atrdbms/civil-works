@@ -124,6 +124,15 @@ body[data-view=add] .filters,body[data-view=add] .kpiband,body[data-view=add] #s
 .msg.ok{background:#e3f4e8;color:#14532d;border:1px solid #9fd3ae}
 .msg.err{background:#fdecea;color:#8a1c12;border:1px solid #f1b0a8}
 .msg.info{background:#fff6e0;color:#6b4a00;border:1px solid #f0d28a}
+#dupDlg{border:0;border-top:4px solid var(--tiger);border-radius:10px;padding:18px;max-width:min(640px,94vw);width:100%;background:var(--card);color:var(--ink);box-shadow:0 10px 40px #0006}
+#dupDlg::backdrop{background:#000a}
+#dupDlg h3{font-size:20px;margin-bottom:6px}
+#dupDlg p{margin:0 0 10px;font-size:15px;color:var(--mute)}
+.duplist{display:grid;gap:10px;max-height:55vh;overflow:auto;margin-bottom:14px}
+.dupitem{display:flex;gap:12px;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px;line-height:1.45}
+.dupitem img{width:84px;height:84px;object-fit:cover;border-radius:6px;flex:none}
+.dupitem b{font-size:15px}
+.dupbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 footer{padding:16px max(4vw,16px);font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
 @media print{.govstrip,nav.tabs,.filters,.toolbar,footer,.noprint{display:none!important}.view{display:none!important}.view.print{display:block!important}header{padding:10px;background:#fff;color:#000}.kpi{background:#eee}body{background:#fff;color:#000}th{position:static}}
 @media(max-width:600px){.govstrip .hm{display:none}.filters{position:static}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
@@ -238,6 +247,8 @@ footer{padding:16px max(4vw,16px);font-size:13px;color:var(--mute);border-top:1p
 <footer>Data is read live from the <i>works</i> sheet of the Civil Works Google Sheet each time the page opens. Photos come from the linked Google Drive folder. <span id="loaded"></span></footer>
 <div id="cam" role="dialog" aria-label="Camera"><div class="msgc" id="camMsg">Point the camera at the work and press the orange button</div><video id="camV" playsinline autoplay muted></video>
  <div class="bar"><button type="button" class="btn ghost" id="camX" style="background:#fff">Cancel</button><button type="button" class="shut" id="camShot" aria-label="Capture photo"></button><button type="button" class="btn ghost" id="camFlip" style="background:#fff">Switch camera</button></div></div>
+<dialog id="dupDlg" aria-labelledby="dupTitle"><h3 id="dupTitle">A record already exists at this location</h3><p id="dupSub"></p><div class="duplist" id="dupList"></div>
+<div class="dupbtns"><button type="button" class="btn ghost" id="dupNo">Cancel</button><button type="button" class="btn" id="dupYes">Continue</button></div></dialog>
 <div id="lb" role="dialog" aria-label="Photo"><div><img id="lbImg" alt=""><p id="lbCap"></p></div></div>
 
 <script src="assets/leaflet/leaflet.js"></script>
@@ -543,8 +554,26 @@ async function takePhoto(e){const f=e.target.files[0];e.target.value='';if(!f)re
 $('#aCamIn').addEventListener('change',takePhoto);$('#aGalIn').addEventListener('change',takePhoto);
 $('#aGps').addEventListener('click',()=>{if(!navigator.geolocation){$('#aGpsInfo').textContent='Location is not available on this device.';return}
   $('#aGpsInfo').textContent='Getting location…';
-  navigator.geolocation.getCurrentPosition(p=>{$('#aLat').value=p.coords.latitude.toFixed(6);$('#aLng').value=p.coords.longitude.toFixed(6);$('#aGpsInfo').textContent='Accuracy about '+Math.round(p.coords.accuracy)+' m'},
+  navigator.geolocation.getCurrentPosition(p=>{$('#aLat').value=p.coords.latitude.toFixed(6);$('#aLng').value=p.coords.longitude.toFixed(6);$('#aGpsInfo').textContent='Accuracy about '+Math.round(p.coords.accuracy)+' m';dupAsk('fill')},
     err=>{$('#aGpsInfo').textContent='Could not get location: '+err.message+'. Allow location access, or type the coordinates.'},{enableHighAccuracy:true,timeout:20000,maximumAge:0})});
+// ---- Duplicate location check: warn when a work already exists within ±0.00200° of latitude AND longitude ----
+const DUP_TOL=0.002;let dupOk='';
+function dupKey(){return $('#aLat').value.trim()+','+$('#aLng').value.trim()}
+function nearWorks(){const la=parseFloat($('#aLat').value),ln=parseFloat($('#aLng').value);if(!isFinite(la)||!isFinite(ln))return[];
+  return ALL.filter(d=>d.id!==editId&&isFinite(d.latN)&&isFinite(d.lngN)&&Math.abs(d.latN-la)<=DUP_TOL+1e-9&&Math.abs(d.lngN-ln)<=DUP_TOL+1e-9)
+    .map(d=>({d,m:Math.round(Math.hypot((d.latN-la)*111320,(d.lngN-ln)*111320*Math.cos(la*Math.PI/180)))})).sort((a,b)=>a.m-b.m)}
+function dupAsk(mode){return new Promise(res=>{const n=nearWorks();if(!n.length||dupOk===dupKey())return res(true);
+  const dlg=$('#dupDlg');
+  $('#dupSub').textContent=`${n.length} existing work${n.length>1?'s are':' is'} within ±0.00200° of latitude ${$('#aLat').value.trim()}, longitude ${$('#aLng').value.trim()}. Check it is not the same work before adding a new record.`;
+  $('#dupList').innerHTML=n.map(({d,m})=>`<div class="dupitem">${d.thumb?`<img src="${esc(d.thumb)}" alt="Photo of ID ${esc(d.id)}" loading="lazy">`:''}<div><b>ID ${esc(d.id)} · ${esc(d.structure)}</b><br>
+    ${[d.location&&esc(d.location),d.year&&'Year '+esc(d.year),d.scheme&&'Scheme: '+esc(d.scheme)].filter(Boolean).join(' · ')}<br>
+    ${[d.division,d.range,d.section,d.beat].filter(x=>x&&x!=='(blank)').map(esc).join(' › ')}${d.comp?' · Comp. '+esc(d.comp):''}<br>
+    Lat ${esc(d.lat)}, Long ${esc(d.lng)} · about ${m} m away</div></div>`).join('');
+  $('#dupYes').textContent=mode==='save'?'Save anyway':'Continue';$('#dupNo').textContent=mode==='save'?'Don\'t save':'Clear coordinates';
+  const done=ok=>{dlg.close();$('#dupYes').onclick=$('#dupNo').onclick=dlg.oncancel=null;if(ok)dupOk=dupKey();else if(mode!=='save'){$('#aLat').value=$('#aLng').value='';$('#aGpsInfo').textContent=''}res(ok)};
+  $('#dupYes').onclick=()=>done(true);$('#dupNo').onclick=()=>done(false);dlg.oncancel=e=>{e.preventDefault();done(false)};
+  if(dlg.showModal)dlg.showModal();else res(confirm($('#dupTitle').textContent+'. Continue?'))})}
+['aLat','aLng'].forEach(i=>$('#'+i).addEventListener('change',()=>{if($('#aLat').value.trim()&&$('#aLng').value.trim())dupAsk('fill')}));
 function addMsg(t,m){$('#aMsg').innerHTML=`<div class="msg ${t}">${m}</div>`}
 $('#addForm').addEventListener('submit',async e=>{e.preventDefault();
   const v=id=>$('#'+id).value.trim();
@@ -555,6 +584,7 @@ $('#addForm').addEventListener('submit',async e=>{e.preventDefault();
   if(miss.length){addMsg('err','Please fill in: '+esc(miss.join(', ')));return}
   const lat=v('aLat'),lng=v('aLng');
   if((lat||lng)&&!(isFinite(+lat)&&isFinite(+lng)&&+lat>5&&+lat<40&&+lng>65&&+lng<100)){addMsg('err','Latitude and longitude don\'t look right. Use decimal degrees, for example 16.18 and 78.55.');return}
+  if((lat||lng)&&!(await dupAsk('save'))){addMsg('info','Not saved, because a record already exists at this location. Change the coordinates or open the existing work from the List of works.');return}
   if(!ADD_URL){addMsg('info','Saving isn\'t switched on yet, so this record was not saved.');return}
   try{if($('#aRem').checked)localStorage.setItem('atrPin',v('aPin'));else localStorage.removeItem('atrPin')}catch(e){}
   if(editId)return saveEdit(v);
@@ -577,13 +607,13 @@ function setSel(id,val){const sel=$('#'+id);val=String(val||'');if(!val){sel.val
   sel.disabled=false;sel.value=val}
 function clearForm(){kmlData=kmlName='';photoData='';$('#aKmlInfo').textContent=$('#aKmlCur').textContent='';$('#aKmlClr').hidden=true;
   ['aComp','aLocation','aLat','aLng','aStructureOther','aSchemeOther'].forEach(i=>$('#'+i).value='');$('#aStructureOther').hidden=$('#aSchemeOther').hidden=true;
-  $('#pPrev').style.display='none';$('#aGpsInfo').textContent='';$('#aMsg').innerHTML=''}
+  $('#pPrev').style.display='none';$('#aGpsInfo').textContent='';$('#aMsg').innerHTML='';dupOk=''}
 function startEdit(id){const d=ALL.find(x=>x.id===id);if(!d)return;
   clearForm();editId=id;const b=x=>x==='(blank)'?'':x;
   setSel('aYear',b(d.year));
   HL.forEach((h,i)=>{fillHier(i);setSel('a'+h,b(d[h.toLowerCase()]))});
   for(const[n,k]of AF)setSel('a'+n,b(d[k]));
-  $('#aComp').value=d.comp||'';$('#aLocation').value=d.location||'';$('#aLat').value=d.lat||'';$('#aLng').value=d.lng||'';
+  $('#aComp').value=d.comp||'';$('#aLocation').value=d.location||'';$('#aLat').value=d.lat||'';$('#aLng').value=d.lng||'';dupOk=dupKey();
   const cp=$('#curPhoto');cp.hidden=!d.thumb;if(d.thumb){cp.src=d.thumb;cp.dataset.big=d.big;cp.dataset.cap=d.id+' · '+d.structure}
   $('#aKmlCur').textContent=d.kml?'This work already has a KML file. Choose a new one only to replace it.':'';
   $('#aTitle').textContent='Edit work ID '+id;$('#aSub').textContent='Change any details and press Save changes. The row for this ID in the Google Sheet is updated.';
