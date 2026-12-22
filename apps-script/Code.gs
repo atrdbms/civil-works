@@ -21,7 +21,7 @@ function setPin() {
 }
 
 function doGet() {
-  return out({ ok: true, service: 'ATR civil works add-record', update: true, deleteOldPhoto: true });
+  return out({ ok: true, service: 'ATR civil works add-record', update: true, deleteOldPhoto: true, photoDate: true });
 }
 
 function doPost(e) {
@@ -78,12 +78,13 @@ function doPost(e) {
         kmlUrl = 'https://drive.google.com/file/d/' + kf.getId() + '/view';
         set('kmlfile', kmlUrl);
       }
-      set('picturetakendate', Utilities.parseDate(Utilities.formatDate(now, TZ, 'yyyy-MM-dd'), TZ, 'yyyy-MM-dd'));
+      const taken = photoDate(d.date) || Utilities.formatDate(now, TZ, 'yyyy-MM-dd');
+      set('picturetakendate', Utilities.parseDate(taken, TZ, 'yyyy-MM-dd'));
       sh.appendRow(row);
       // keep Year as text (e.g. 2026-27)
       const yc = col('year'); if (yc >= 0) sh.getRange(sh.getLastRow(), yc + 1).setNumberFormat('@').setValue(String(d.year).trim());
       const dc = col('picturetakendate'); if (dc >= 0) sh.getRange(sh.getLastRow(), dc + 1).setNumberFormat('dd/mm/yyyy');
-      return out({ ok: true, id: id, photo: photoUrl, kml: kmlUrl });
+      return out({ ok: true, id: id, photo: photoUrl, kml: kmlUrl, date: taken });
     } finally {
       lock.releaseLock();
     }
@@ -128,9 +129,11 @@ function updateRecord(d) {
       const file = DriveApp.getFolderById(FOLDER_ID).createFile(Utilities.newBlob(Utilities.base64Decode(String(d.photo).split(',').pop()), 'image/jpeg', name));
       photoUrl = 'https://drive.google.com/file/d/' + file.getId() + '/view';
       set('photourl', photoUrl);
-      set('picturetakendate', Utilities.parseDate(Utilities.formatDate(now, TZ, 'yyyy-MM-dd'), TZ, 'yyyy-MM-dd'), 'dd/mm/yyyy');
       if (d.deleteOldPhoto === true) oldPhoto = deleteOldPhoto(vals, r, col('photourl'), String(d.oldPhotoId || ''));
     }
+    // the photo's own date when the site sends it; otherwise today for a new photo, and no change without one
+    const taken = photoDate(d.date) || (d.photo ? Utilities.formatDate(now, TZ, 'yyyy-MM-dd') : '');
+    if (taken) set('picturetakendate', Utilities.parseDate(taken, TZ, 'yyyy-MM-dd'), 'dd/mm/yyyy');
     if (d.kml) {
       const ext = d.kmlType === 'kmz' ? 'kmz' : 'kml';
       const mime = ext === 'kmz' ? 'application/vnd.google-earth.kmz' : 'application/vnd.google-earth.kml+xml';
@@ -138,7 +141,7 @@ function updateRecord(d) {
       kmlUrl = 'https://drive.google.com/file/d/' + kf.getId() + '/view';
       set('kmlfile', kmlUrl);
     }
-    return out({ ok: true, id: id, updated: true, photo: photoUrl, kml: kmlUrl, oldPhoto: oldPhoto });
+    return out({ ok: true, id: id, updated: true, photo: photoUrl, kml: kmlUrl, oldPhoto: oldPhoto, date: taken });
   } finally {
     lock.releaseLock();
   }
@@ -165,6 +168,12 @@ function deleteOldPhoto(vals, r, c, wantedId) {
   } catch (err) {
     return 'Google Drive did not allow it (' + String(err && err.message || err) + ')';
   }
+}
+
+/** A photo date sent as yyyy-MM-dd, or '' if it is missing or not a date up to today. */
+function photoDate(v) {
+  const s = String(v || '');
+  return /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(s) && s <= Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd') ? s : '';
 }
 
 function out(o) {

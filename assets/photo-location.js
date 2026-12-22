@@ -1,41 +1,76 @@
-/* Finds the latitude and longitude of a photo:
-     1. from the location stored inside the photo file (EXIF), or
+/* Finds where and when a photo was taken:
+     1. from the location and date stored inside the photo file (EXIF), or
      2. from the text printed on the picture by GPS camera apps (NoteCam, GPS Map Camera…).
-   The text reader (Tesseract, Apache-2.0) is served from assets/ocr/ and is only loaded when a photo needs it,
-   so it also works without internet once the ATR-DBMS app has saved this site on the phone.
+   The text reader (Tesseract, Apache-2.0) is served from the ocr/ folder next to this file and is only loaded when a
+   photo needs it, so it also works without internet once the ATR-DBMS app has saved this site on the phone.
+   Used by Civil Works and by Water Grid (which loads this file from the Civil Works site).
    area = [south, west, north, east] of the reserve, helps with small or blurred text (optional)
-   PhotoLocation.read(file, area) -> {lat, lng, from: 'file' | 'text', sure} or null */
+   PhotoLocation.read(file, area) -> {place, date}, each null if not found
+     place = {lat, lng, from: 'file' | 'text', sure}
+     date = {y, m, d, from, sure, other}: other is the second meaning of a date like 06-05-2023 (6 May or 5 June), or null */
 window.PhotoLocation = (() => {
-  const DIR = 'assets/ocr/';
+  const DIR = new URL('ocr/', document.currentScript.src).href;
 
-  async function fromExif(file) {
+  // Location and date stored in a JPEG file
+  async function fromFile(file) {
+    const out = { place: null, date: null };
     try {
       const v = new DataView(await file.slice(0, 262144).arrayBuffer());
-      if (v.getUint16(0) !== 0xFFD8) return null;
+      if (v.getUint16(0) !== 0xFFD8) return out;
       let o = 2;
       while (o + 4 < v.byteLength) {
         const marker = v.getUint16(o), len = v.getUint16(o + 2);
         if (marker === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) {
           const t = o + 10, le = v.getUint16(t) === 0x4949;
           const u16 = p => v.getUint16(p, le), u32 = p => v.getUint32(p, le);
-          const ifd0 = t + u32(t + 4);
-          let gps = 0;
-          for (let i = 0, n = u16(ifd0); i < n; i++) { const e = ifd0 + 2 + i * 12; if (u16(e) === 0x8825) gps = t + u32(e + 8); }
-          if (!gps) return null;
-          const g = {};
-          for (let i = 0, n = u16(gps); i < n; i++) {
-            const e = gps + 2 + i * 12, tag = u16(e);
-            if (tag === 1 || tag === 3) g[tag] = String.fromCharCode(v.getUint8(e + 8));
-            if (tag === 2 || tag === 4) { const p = t + u32(e + 8), r = k => u32(p + k * 8) / (u32(p + k * 8 + 4) || 1); g[tag] = r(0) + r(1) / 60 + r(2) / 3600; }
+          const entries = at => { const m = {}; for (let i = 0, n = u16(at); i < n; i++) { const e = at + 2 + i * 12; m[u16(e)] = e + 8; } return m; };
+          const main = entries(t + u32(t + 4));
+          if (main[0x8769]) try {            // date the picture was taken: "2023:06:05 11:23:00"
+            const ex = entries(t + u32(main[0x8769])), at = ex[0x9003] || ex[0x9004];
+            let txt = ''; if (at) for (let i = 0; i < 10; i++) txt += String.fromCharCode(v.getUint8(t + u32(at) + i));
+            const [y, m, d] = txt.split(':').map(Number);
+            if (real(y, m, d)) out.date = { y, m, d, from: 'file', sure: true, other: null };
+          } catch (e) { /* damaged date */ }
+          if (main[0x8825]) {
+            const g = entries(t + u32(main[0x8825]));
+            const deg = at => { const p = t + u32(at), r = k => u32(p + k * 8) / (u32(p + k * 8 + 4) || 1); return r(0) + r(1) / 60 + r(2) / 3600; };
+            if (g[2] && g[4]) {
+              const la = deg(g[2]), lo = deg(g[4]), ref = at => at ? String.fromCharCode(v.getUint8(at)) : '';
+              if (la && lo) out.place = { lat: ref(g[1]) === 'S' ? -la : la, lng: ref(g[3]) === 'W' ? -lo : lo, from: 'file', sure: true };
+            }
           }
-          if (!g[2] || !g[4]) return null;
-          return [g[1] === 'S' ? -g[2] : g[2], g[3] === 'W' ? -g[4] : g[4]];
+          return out;
         }
         if ((marker & 0xFF00) !== 0xFF00) break;
         o += 2 + len;
       }
-    } catch (e) { /* damaged or cut-off EXIF: treat as no location */ }
-    return null;
+    } catch (e) { /* damaged or cut-off EXIF: treat as not found */ }
+    return out;
+  }
+
+  // A date that exists, from 2005 up to today
+  function real(y, m, d) {
+    const x = new Date(y, m - 1, d);
+    return y >= 2005 && x.getFullYear() === y && x.getMonth() === m - 1 && x.getDate() === d && x <= new Date();
+  }
+
+  const MON = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+  // Dates in the text read from a photo, as "year-first-second-order"; order N = numbers whose day/month order is not known
+  function dates(text) {
+    const out = new Set(), add = (y, a, b, k) => { if (real(+y, +a, +b) || (k === 'N' && real(+y, +b, +a))) out.add([+y, +a, +b, k].join('-')); };
+    const name = MON.join('|'), t = String(text || '');
+    for (const m of t.matchAll(/(?<![\d.])(\d{1,2})\s?[-\/.]\s?(\d{1,2})\s?[-\/.]\s?(20\d\d)(?!\d)/g)) add(m[3], m[1], m[2], 'N');
+    for (const m of t.matchAll(/(?<![\d.])(\d\d)[-\/. ]?(\d\d)[-\/. ]?(20\d\d)(?!\d)/g)) add(m[3], m[1], m[2], 'N');
+    for (const m of t.matchAll(/(?<![\d.])(20\d\d)\s?[-\/.]\s?(\d{1,2})\s?[-\/.]\s?(\d{1,2})(?!\d)/g)) add(m[1], m[2], m[3], 'M');
+    for (const m of t.matchAll(new RegExp('(?<!\\d)(\\d{1,2})(?:st|nd|rd|th)?[\\s.,-]*(' + name + ')[a-z]*[\\s.,-]*(20\\d\\d)', 'gi'))) add(m[3], MON.indexOf(m[2].toLowerCase()) + 1, m[1], 'M');
+    for (const m of t.matchAll(new RegExp('\\b(' + name + ')[a-z]*[\\s.,-]*(\\d{1,2})(?:st|nd|rd|th)?[\\s.,-]+(20\\d\\d)', 'gi'))) add(m[3], MON.indexOf(m[1].toLowerCase()) + 1, m[2], 'M');
+    return out;
+  }
+  // Day first is usual here, but some phones print the month first, so the other meaning is kept when it is possible too
+  function dateOf(key, sure) {
+    const [y, a, b, k] = key.split('-'), day = { y: +y, m: +b, d: +a }, month = { y: +y, m: +a, d: +b };
+    const list = (k === 'N' ? [day, month] : [month]).filter(x => real(x.y, x.m, x.d));
+    return { ...list[0], from: 'text', sure, other: list[1] && list[1].d !== list[0].d ? list[1] : null };
   }
 
   // Latitude and longitude in the text read from a photo; only values in and around India are accepted
@@ -129,10 +164,10 @@ window.PhotoLocation = (() => {
     [[.5, .6, 1, 1], 1400, 'grey', '11'], [[0, 0, .6, .12], 1400, 'light', '6'], [TOP, 2000, 'light', '11'], [TOP, 2000, 'grey', '11'],
   ];
 
-  // Reads the picture in several ways and takes the latitude and longitude that were read most often.
-  // sure = both were read the same way at least three times and clearly more often than anything else
-  async function fromText(file, area) {
-    const img = await open(file), w = await reader(), part = picturePart(img), votes = { lat: {}, lng: {} };
+  // Reads the picture in several ways and takes the latitude, longitude and date that were read most often.
+  // sure = read the same way at least three times (a date: twice) and clearly more often than anything else
+  async function fromText(file, area, need = { place: true, date: true }) {
+    const img = await open(file), w = await reader(), part = picturePart(img), votes = { lat: {}, lng: {}, date: {} };
     const inside = (k, v) => !area || (k === 'lat' ? v >= area[0] && v <= area[2] : v >= area[1] && v <= area[3]);
     const top = k => {   // a value outside the reserve is used only when none inside it was read
       // a reading that lost its last digits (78.621 for 78.621346) counts for the longer one
@@ -145,20 +180,27 @@ window.PhotoLocation = (() => {
       const [a, b] = near.length ? near : all;
       return a && { v: +a[0], sure: a[1] >= 3 && a[1] >= 2 * (b ? b[1] : 0) };
     };
-    let lat, lng;
-    for (const [box, width, mode, layout, digits] of TRIES) {
-      await w.setParameters({ tessedit_pageseg_mode: layout, tessedit_char_whitelist: digits ? '0123456789.' : '' });
-      const c = candidates((await w.recognize(cut(img, part, box, width, mode))).data.text, area);
-      for (const k of ['lat', 'lng']) for (const v of c[k]) votes[k][v] = (votes[k][v] || 0) + 1;
-      lat = top('lat'); lng = top('lng');
-      if (lat && lng && lat.sure && lng.sure) break;
+    const count = (k, list) => { for (const v of list) votes[k][v] = (votes[k][v] || 0) + 1; };
+    const when = () => { const [a, b] = Object.entries(votes.date).sort((x, y) => y[1] - x[1]); return a ? dateOf(a[0], a[1] >= 2 && a[1] >= 2 * (b ? b[1] : 0)) : null; };
+    let lat, lng, date = null;
+    for (const [i, [box, width, mode, layout, digits]] of TRIES.entries()) {
+      await w.setParameters({ tessedit_pageseg_mode: layout, tessedit_char_whitelist: digits ? '0123456789.-/:' : '' });
+      const text = (await w.recognize(cut(img, part, box, width, mode))).data.text, c = candidates(text, area);
+      count('lat', c.lat); count('lng', c.lng); count('date', dates(text));
+      lat = top('lat'); lng = top('lng'); date = when();
+      const placeDone = !need.place || (lat && lng && lat.sure && lng.sure), dateDone = !need.date || (date && date.sure);
+      if (placeDone && (dateDone || (need.place && i >= 6))) break;
     }
-    return lat && lng ? { lat: lat.v, lng: lng.v, from: 'text', sure: lat.sure && lng.sure } : null;
+    return { place: lat && lng ? { lat: lat.v, lng: lng.v, from: 'text', sure: lat.sure && lng.sure } : null, date };
   }
 
   async function read(file, area) {
-    const e = await fromExif(file);
-    return e ? { lat: e[0], lng: e[1], from: 'file', sure: true } : fromText(file, area);
+    const f = await fromFile(file);
+    if (f.place && f.date) return f;
+    let t;
+    try { t = await fromText(file, area, { place: !f.place, date: !f.date }); }
+    catch (e) { if (!f.place && !f.date) throw e; return f; }
+    return { place: f.place || t.place, date: f.date || t.date };
   }
-  return { read, fromExif, fromText, parse };
+  return { read, fromFile, fromText, parse, dates, dateOf };
 })();
