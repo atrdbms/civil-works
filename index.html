@@ -141,6 +141,7 @@ footer{padding:16px max(4vw,16px);font-size:13px;color:var(--mute);border-top:1p
 .near{margin:8px 0}.near summary{cursor:pointer;font-weight:600;padding:8px 0}.near .duplist{margin-top:6px}
 #wMsg{position:sticky;top:8px;z-index:5;margin-bottom:12px}#wMsg .msg{display:flex;gap:10px;align-items:flex-start;margin:0;box-shadow:0 2px 10px #0002}#wMsg .msg>div{flex:1}
 .saved>td{background:#e3f4e8;color:#14532d}.wcard.saved,tr.saved{outline:3px solid #2f9e5b;outline-offset:-1px}
+.pin{-webkit-text-security:disc}
 </style>
 </head>
 <body>
@@ -204,7 +205,7 @@ footer{padding:16px max(4vw,16px);font-size:13px;color:var(--mute);border-top:1p
       <span class="kmlinfo" id="aKmlCur"></span> <span class="kmlinfo" id="aKmlInfo"></span>
       <button type="button" class="btn ghost" id="aKmlClr" hidden>Remove</button>
      </div></div>
-    <label><span>Entry PIN <span class="req">*</span></span><input id="aPin" type="password" inputmode="numeric" autocomplete="off"></label>
+    <label><span>Entry PIN <span class="req">*</span></span><input id="aPin" class="pin" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <label style="align-self:end;font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" id="aRem" style="min-height:auto;width:20px;height:20px"> Remember PIN on this device</label>
    </div>
    <button type="submit" class="btn" id="aSave">Save record</button>
@@ -290,6 +291,7 @@ const SNAP=[["ID_No","DIVISION","RANGE","SECTION","BEAT","COMP_NO","Location","S
 ["5030","Achampet","Lingal","Lingal","Padmanapally","8","Solar PT to pedaguttu area Compt,8,6","CAMPA","2024-25","Fireline","16.273074","78.516663","https://drive.google.com/file/d/1lqnDmFsIZoZlt_9yq0TFyFgOGLi9ZCTa/view","","25/02/2025"]];
 
 const DIMS=[['division','Division'],['range','Range'],['section','Section'],['beat','Beat'],['scheme','Scheme'],['year','Year'],['structure','Structure']];
+// The PIN box is a masked text box: with type=password, browsers put a saved login name into the box before it (Longitude)
 const PAL=['#e8791d','#2f9e5b','#2b7bd6','#c23b6b','#8a5cd1','#d4a514','#16a3a3','#7a4b2a','#5d7a1f','#e04a3a'];
 let ALL=[], F={}, q='', worksMode='list', sortKey='id', sortDir=1, map, mk, kmlL, upL, beatL, compL, BND={}, KG=null, colorOf={};
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -324,7 +326,7 @@ const sc=document.createElement('script');
 sc.src=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=responseHandler:__onSheet&sheet=${encodeURIComponent(SHEET_NAME)}&headers=1&t=${Date.now()}`;
 sc.onerror=()=>start(fromRows(SNAP),'Could not reach Google Sheets. Showing the saved snapshot of 22 Nov 2026.');
 document.body.appendChild(sc);
-let started=false;
+let started=false,live=false;
 setTimeout(()=>{if(!started)start(fromRows(SNAP),'Google Sheets did not answer in time. Showing the saved snapshot of 22 Nov 2026.')},12000);
 
 // KML shapes from the sheet's KMLfile column, converted to GeoJSON by the GitHub Action (scripts/build-kml.mjs)
@@ -333,7 +335,7 @@ function start(data,msg){
   if(started){if(!window.__reloading||!msg.startsWith('Live'))return;window.__reloading=false;ALL=data;
     [...new Set(ALL.map(d=>d.structure))].sort().forEach((s,i)=>{if(!colorOf[s])colorOf[s]=PAL[Object.keys(colorOf).length%PAL.length]});
     $('#status').textContent=msg+' · '+ALL.length+' works';fillAddLists();render();return}
-  started=true;ALL=data;
+  started=true;live=msg.startsWith('Live');ALL=data;
   $('#status').textContent=msg+' · '+ALL.length+' works';
   $('#loaded').textContent='Loaded '+new Date().toLocaleString('en-IN')+'.';
   [...new Set(ALL.map(d=>d.structure))].sort().forEach((s,i)=>colorOf[s]=PAL[i%PAL.length]);
@@ -540,6 +542,8 @@ let photoData='',kmlData='',kmlName='';
 // ---- Fill latitude, longitude, division, range, section, beat and compartment from a photo or a location ----
 // What was typed or chosen by hand is never replaced without asking; values filled in by the page itself are.
 const AREA=[15.9,78,17,79.6]; // south, west, north, east: the reserve with a small margin
+// Text without any digit in the latitude or longitude box is not a location (some browsers put a saved login name there)
+function dropJunk(){for(const i of ['aLat','aLng']){const e=$('#'+i);if(!/\d/.test(e.value))e.value=''}}
 let photoSeq=0,autoPos='',autoBeat='';
 const posNow=()=>$('#aLat').value.trim()+','+$('#aLng').value.trim(), beatNow=()=>HL.map(h=>$('#a'+h).value).join('|')+'|'+$('#aComp').value.trim();
 // The photo's date goes into Photo date, and its financial year into Year, unless they were changed by hand
@@ -581,24 +585,24 @@ async function placeAt(lat,lng){const[beats,comps]=await Promise.all([getBnd('be
 function setPlace(row,comp){HL.forEach((h,i)=>{fillHier(i);setSel('a'+h,row[i])});$('#aComp').value=comp;autoBeat=beatNow()}
 function clearAutoBeat(){if(autoBeat&&beatNow()===autoBeat){HL.forEach(h=>$('#a'+h).value='');fillHier(0);$('#aComp').value=''}autoBeat=''}
 // Another photo was chosen: a location filled in from the previous one no longer applies
-function clearAuto(){photoSeq++;placeMsg();whenMsg();if(!dateByHand){$('#aDate').value=today();yearFrom(today())}if(autoPos&&posNow()===autoPos){$('#aLat').value=$('#aLng').value='';clearAutoBeat()}autoPos=''}
+function clearAuto(){dropJunk();photoSeq++;placeMsg();whenMsg();if(!dateByHand){$('#aDate').value=today();yearFrom(today())}if(autoPos&&posNow()===autoPos){$('#aLat').value=$('#aLng').value='';clearAutoBeat()}autoPos=''}
 // how = where the location came from, shown to the officer. pos = also put it in the latitude and longitude boxes
 async function fillPlace(lat,lng,how,pos,note){const seq=++photoSeq;
   let f=null,err='';try{f=await placeAt(lat,lng)}catch(e){err='The boundary map could not be loaded, so please choose the range, section and beat yourself.'}
-  if(seq!==photoSeq)return;
+  if(seq!==photoSeq)return;dropJunk();
   const la=lat.toFixed(6),ln=lng.toFixed(6),at=`${how}: <b>${la}, ${ln}</b>.`;
   const names=f&&f.row?`${f.row.map(esc).join(' › ')}${f.comp?' · Compartment '+esc(f.comp):' · no compartment number on the map'}`:'';
   const none=err||(!f?'This location is outside the beat boundaries of the reserve. Check the latitude and longitude, or choose the range, section and beat yourself.'
     :!f.row?`The map shows ${esc(f.map.beat)} beat, ${esc(f.map.section)} section, ${esc(f.map.range)} range, but that beat is not in the beat list. Please choose it yourself.`:'');
   const apply=()=>{if(pos){$('#aLat').value=la;$('#aLng').value=ln;autoPos=posNow();$('#aGpsInfo').textContent=''}
     if(names)setPlace(f.row,f.comp);else clearAutoBeat();
-    placeMsg(none?'err':'ok',`${at}${note?' '+note:''}<br>${none||`Filled in: <b>${names}</b>. Change anything that is wrong before you save.`}${nearList(lat,lng)}`);
+    placeMsg(none?'err':'ok',`${at}${note?' '+note:''}<br>${none||`Filled in: <b>${names}</b>. Change anything that is wrong before you save.`}${nearList(lat,lng,names?f.row:null)}`);
     dupAsk('fill')};
   const samePos=!pos||posNow()===','||posNow()===autoPos||(Math.abs($('#aLat').value-lat)<2e-5&&Math.abs($('#aLng').value-lng)<2e-5);
   const now=beatNow(),samePlace=!names||!$('#aBeat').value||now===autoBeat||now===[...f.row,f.comp].join('|');
   if(samePos&&samePlace)return apply();
-  const has=[HL.map(h=>$('#a'+h).value).filter(Boolean).map(esc).join(' › '),$('#aComp').value.trim()&&'Compartment '+esc($('#aComp').value.trim()),pos&&posNow()!==','&&esc(posNow().replace(',',', '))].filter(Boolean).join(' · ');
-  placeMsg('info',`${at}${note?' '+note:''}<br>${none||`The map shows: <b>${names}</b>.`}<br>The form has now: <b>${has}</b>. Nothing was changed.${nearList(lat,lng)}<button type="button" class="btn ghost sm" id="aUse">Use the new location</button>`);
+  const has=[HL.map(h=>$('#a'+h).value).filter(Boolean).map(esc).join(' › '),$('#aComp').value.trim()&&'Compartment '+esc($('#aComp').value.trim()),pos&&[$('#aLat').value.trim(),$('#aLng').value.trim()].filter(Boolean).map(esc).join(', ')].filter(Boolean).join(' · ');
+  placeMsg('info',`${at}${note?' '+note:''}<br>${none||`The map shows: <b>${names}</b>.`}<br>The form has now: <b>${has}</b>. Nothing was changed.${nearList(lat,lng,names?f.row:null)}<button type="button" class="btn ghost sm" id="aUse">Use the new location</button>`);
   $('#aUse').onclick=apply}
 async function photoPlace(file){const seq=++photoSeq;placeMsg('info','Looking for the location and date in the photo… This can take up to a minute on some phones. You can keep filling in the form.');
   let r=null,why='';try{r=await PhotoLocation.read(file,AREA)}catch(e){why=e.message||String(e)}
@@ -658,9 +662,12 @@ function nearWorks(la=parseFloat($('#aLat').value),ln=parseFloat($('#aLng').valu
 const dupItem=({d,m},zoom)=>`<div class="dupitem">${d.thumb?`<img src="${esc(d.thumb)}" alt="Photo of ID ${esc(d.id)}" loading="lazy"${zoom?` data-big="${esc(d.big)}" data-cap="${esc(d.id+' · '+d.structure+' · '+d.location)}"`:''}>`:''}<div><b>ID ${esc(d.id)} · ${esc(d.structure)}</b><br>
     ${[d.location&&esc(d.location),d.year&&'Year '+esc(d.year),d.scheme&&'Scheme: '+esc(d.scheme)].filter(Boolean).join(' · ')}<br>
     ${[d.division,d.range,d.section,d.beat].filter(x=>x&&x!=='(blank)').map(esc).join(' › ')}${d.comp?' · Comp. '+esc(d.comp):''}<br>
-    Lat ${esc(d.lat)}, Long ${esc(d.lng)} · about ${m} m away</div></div>`;
+    ${d.hasGeo?`Lat ${esc(d.lat)}, Long ${esc(d.lng)}${m==null?'':` · about ${m} m away`}`:'No coordinates recorded'}</div></div>`;
 // The same works, listed inside the location message so they can be checked before the location is used
-function nearList(la,ln){const n=nearWorks(la,ln);return n.length?`<details class="near"><summary>${n.length} work${n.length>1?'s':''} already recorded near this place. Tap to check</summary><div class="duplist">${n.map(x=>dupItem(x,true)).join('')}</div></details>`:''}
+function nearList(la,ln,row){const n=nearWorks(la,ln),box=(a,t,more='')=>a.length?`<details class="near"><summary>${a.length} ${more}${a.length>1?'works':'work'} ${t}. Tap to check</summary><div class="duplist">${a.map(x=>dupItem(x,true)).join('')}</div></details>`:'';
+  const beat=row?ALL.filter(d=>d.id!==editId&&!n.some(x=>x.d===d)&&d.beat===row[3]&&d.section===row[2]&&d.range===row[1]).map(d=>({d})):[];
+  return (n.length?box(n,'already recorded near this place'):`<div class="near">${live?'No recorded work was found within about 200 m of this place.':'The live register could not be read, so check later whether this work is already recorded.'}</div>`)
+    +box(beat,`recorded in ${row?esc(row[3]):''} beat`,n.length?'more ':'')}
 function dupAsk(mode){return new Promise(res=>{const n=nearWorks();if(!n.length||dupOk===dupKey())return res(true);
   const dlg=$('#dupDlg');
   $('#dupSub').textContent=`${n.length} existing work${n.length>1?'s are':' is'} within ±0.00200° of latitude ${$('#aLat').value.trim()}, longitude ${$('#aLng').value.trim()}. Check it is not the same work before adding a new record.`;
