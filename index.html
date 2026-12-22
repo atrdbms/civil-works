@@ -139,6 +139,8 @@ footer{padding:16px max(4vw,16px);font-size:13px;color:var(--mute);border-top:1p
 @media print{.govstrip,nav.tabs,.filters,.toolbar,footer,.noprint{display:none!important}.view{display:none!important}.view.print{display:block!important}header{padding:10px;background:#fff;color:#000}.kpi{background:#eee}body{background:#fff;color:#000}th{position:static}}
 @media(max-width:600px){.govstrip .hm{display:none}.filters{position:static}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 .near{margin:8px 0}.near summary{cursor:pointer;font-weight:600;padding:8px 0}.near .duplist{margin-top:6px}
+#wMsg{position:sticky;top:8px;z-index:5;margin-bottom:12px}#wMsg .msg{display:flex;gap:10px;align-items:flex-start;margin:0;box-shadow:0 2px 10px #0002}#wMsg .msg>div{flex:1}
+.saved>td{background:#e3f4e8;color:#14532d}.wcard.saved,tr.saved{outline:3px solid #2f9e5b;outline-offset:-1px}
 </style>
 </head>
 <body>
@@ -236,6 +238,7 @@ footer{padding:16px max(4vw,16px);font-size:13px;color:var(--mute);border-top:1p
    <span class="sp"></span>
    <button class="btn" id="csvWorks">Download CSV</button>
   </div>
+  <div id="wMsg" role="status" hidden></div>
   <div id="worksOut"></div>
  </section>
 
@@ -297,14 +300,16 @@ function fromRows(rows){
   const hd=rows[0].map(h=>KEY[norm(h)]||norm(h));
   return rows.slice(1).filter(r=>r.some(v=>String(v??'').trim())).map(r=>{
     const o={};hd.forEach((k,i)=>o[k]=String(r[i]??'').trim());
+    return derive(o)});
+}
+function derive(o){
     o.latN=parseFloat(o.lat);o.lngN=parseFloat(o.lng);
     o.hasGeo=isFinite(o.latN)&&isFinite(o.lngN)&&Math.abs(o.latN)>0;
     const m=(o.photo||'').match(/[-\w]{25,}/);o.pid=m?m[0]:'';
     o.thumb=o.pid?`https://drive.google.com/thumbnail?id=${o.pid}&sz=w800`:(/^https?:.*\.(jpe?g|png|webp)/i.test(o.photo)?o.photo:'');
     o.big=o.pid?`https://drive.google.com/thumbnail?id=${o.pid}&sz=w1600`:o.thumb;
     for(const[k]of DIMS)o[k]=o[k]||'(blank)';
-    return o});
-}
+    return o}
 // Live load through Google's JSONP endpoint (works on any static host and from a local file)
 window.__onSheet=resp=>{
   try{
@@ -458,6 +463,7 @@ function renderMap(R){
   renderChk();
 }
 const COLS=[['id','ID'],['division','Division'],['range','Range'],['section','Section'],['beat','Beat'],['comp','Comp.'],['location','Location'],['scheme','Scheme'],['year','Year'],['structure','Structure'],['lat','Latitude'],['lng','Longitude'],['date','Photo date']];
+let savedId='';const mark=d=>d.id===savedId?' class="saved"':'';
 function renderWorks(R){
   const S=[...R].sort((a,b)=>String(a[sortKey]).localeCompare(String(b[sortKey]),'en',{numeric:true})*sortDir);
   if(!S.length){$('#worksOut').innerHTML='<div class="empty">No works match these filters.</div>';return}
@@ -465,14 +471,14 @@ function renderWorks(R){
   if(worksMode==='list'){
     const LC=[['id','ID'],['structure','Structure'],['location','Location'],['range','Range'],['beat','Beat'],['comp','Comp.'],['scheme','Scheme'],['year','Year']];
     $('#worksOut').innerHTML=`<div class="status" style="margin:0 0 8px">${S.length} work${S.length>1?'s':''}. Press <b>Edit</b> to correct a work's details or replace its photo. Click a column heading to sort.</div>
-     <div class="scroll"><table class="stack wlist"><thead><tr><th>Sl.</th>${LC.map(([k,l])=>`<th data-s="${k}">${l}${sortKey===k?(sortDir>0?' ▲':' ▼'):''}</th>`).join('')}<th>Photo</th><th></th></tr></thead><tbody>${S.map((d,i)=>`<tr><td data-l="Sl.">${i+1}</td>${LC.map(([k,l])=>`<td data-l="${l}" class="${k==='year'?'nw':''}">${k==='id'&&d.hasGeo?`<a href="#" data-fly="${esc(d.id)}" title="Show on map">${esc(d.id)}</a>`:esc(d[k]==='(blank)'?'':d[k])}</td>`).join('')}<td data-l="Photo">${d.thumb?`<img src="${d.thumb}" alt="" loading="lazy" data-big="${d.big}" data-cap="${esc(d.id+' · '+d.structure+' · '+d.location)}">`:''}</td><td>${edBtn(d)}</td></tr>`).join('')}</tbody></table></div>`;
+     <div class="scroll"><table class="stack wlist"><thead><tr><th>Sl.</th>${LC.map(([k,l])=>`<th data-s="${k}">${l}${sortKey===k?(sortDir>0?' ▲':' ▼'):''}</th>`).join('')}<th>Photo</th><th></th></tr></thead><tbody>${S.map((d,i)=>`<tr${mark(d)}><td data-l="Sl.">${i+1}</td>${LC.map(([k,l])=>`<td data-l="${l}" class="${k==='year'?'nw':''}">${k==='id'&&d.hasGeo?`<a href="#" data-fly="${esc(d.id)}" title="Show on map">${esc(d.id)}</a>`:esc(d[k]==='(blank)'?'':d[k])}</td>`).join('')}<td data-l="Photo">${d.thumb?`<img src="${d.thumb}" alt="" loading="lazy" data-big="${d.big}" data-cap="${esc(d.id+' · '+d.structure+' · '+d.location)}">`:''}</td><td>${edBtn(d)}</td></tr>`).join('')}</tbody></table></div>`;
   }else if(worksMode==='cards'){
-    $('#worksOut').innerHTML=`<div class="cards">${S.map(d=>`<article class="wcard">${d.thumb?`<img src="${d.thumb}" alt="Photo of work ${esc(d.id)}" loading="lazy" data-big="${d.big}" data-cap="${esc(d.id+' · '+d.structure+' · '+d.location)}">`:'<div class="noimg">No photo</div>'}
+    $('#worksOut').innerHTML=`<div class="cards">${S.map(d=>`<article class="wcard${d.id===savedId?' saved':''}">${d.thumb?`<img src="${d.thumb}" alt="Photo of work ${esc(d.id)}" loading="lazy" data-big="${d.big}" data-cap="${esc(d.id+' · '+d.structure+' · '+d.location)}">`:'<div class="noimg">No photo</div>'}
       <div class="b"><b>${esc(d.structure)}</b> <span style="color:var(--mute)">· ID ${esc(d.id)}</span><br>${esc(d.location)}<br>
       <span class="tag o">${esc(d.scheme)}</span><span class="tag">${esc(d.year)}</span><span class="tag">${esc(d.range)}</span><span class="tag">${esc(d.beat)}</span>${d.comp?`<span class="tag">Comp. ${esc(d.comp)}</span>`:''}<br>
       ${d.hasGeo?`<a href="#" data-fly="${esc(d.id)}">Show on map</a> · <a href="https://www.google.com/maps/search/?api=1&query=${d.latN},${d.lngN}" target="_blank" rel="noopener">Google Maps</a>`:'No coordinates'}${d.kml?' · <span class="tag">KML</span>':''}${d.photo?` · <a href="${esc(d.photo)}" target="_blank" rel="noopener">Photo</a>`:''}<div style="margin-top:8px">${edBtn(d)}</div></div></article>`).join('')}</div>`;
   }else{
-    $('#worksOut').innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Photo</th>${COLS.map(([k,l])=>`<th data-s="${k}">${l}${sortKey===k?(sortDir>0?' ▲':' ▼'):''}</th>`).join('')}<th></th></tr></thead><tbody>${S.map(d=>`<tr><td>${d.thumb?`<img src="${d.thumb}" alt="" loading="lazy" data-big="${d.big}" data-cap="${esc(d.id+' · '+d.structure)}">`:''}</td>${COLS.map(([k])=>`<td class="${k==='year'||k==='date'?'nw':''}">${k==='id'&&d.hasGeo?`<a href="#" data-fly="${esc(d.id)}">${esc(d.id)}</a>`:esc(d[k])}</td>`).join('')}<td>${edBtn(d)}</td></tr>`).join('')}</tbody></table></div>`;
+    $('#worksOut').innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Photo</th>${COLS.map(([k,l])=>`<th data-s="${k}">${l}${sortKey===k?(sortDir>0?' ▲':' ▼'):''}</th>`).join('')}<th></th></tr></thead><tbody>${S.map(d=>`<tr${mark(d)}><td>${d.thumb?`<img src="${d.thumb}" alt="" loading="lazy" data-big="${d.big}" data-cap="${esc(d.id+' · '+d.structure)}">`:''}</td>${COLS.map(([k])=>`<td class="${k==='year'||k==='date'?'nw':''}">${k==='id'&&d.hasGeo?`<a href="#" data-fly="${esc(d.id)}">${esc(d.id)}</a>`:esc(d[k])}</td>`).join('')}<td>${edBtn(d)}</td></tr>`).join('')}</tbody></table></div>`;
   }
 }
 $('#worksOut').addEventListener('click',e=>{const th=e.target.closest('th[data-s]');if(th){const k=th.dataset.s;sortDir=sortKey===k?-sortDir:1;sortKey=k;renderWorks(rowsFor())}
@@ -701,7 +707,9 @@ function setSel(id,val){const sel=$('#'+id);val=String(val||'');if(!val){sel.val
 function clearForm(){kmlData=kmlName='';photoData='';$('#aKmlInfo').textContent=$('#aKmlCur').textContent='';$('#aKmlClr').hidden=true;
   ['aComp','aLocation','aLat','aLng','aStructureOther','aSchemeOther'].forEach(i=>$('#'+i).value='');$('#aStructureOther').hidden=$('#aSchemeOther').hidden=true;
   $('#pPrev').style.display='none';$('#aGpsInfo').textContent='';$('#aMsg').innerHTML='';dupOk='';placeReset();dateReset()}
+let backY=0;
 function startEdit(id){const d=ALL.find(x=>x.id===id);if(!d)return;
+  backY=scrollY;worksMsg('');
   clearForm();editId=id;const b=x=>x==='(blank)'?'':x;
   setSel('aYear',b(d.year));
   {const m=/^(\d{1,2})\/(\d{1,2})\/(20\d\d)$/.exec(b(d.date)||'');$('#aDate').value=m?iso({y:+m[3],m:+m[2],d:+m[1]}):''}
@@ -722,7 +730,14 @@ function askOldPhoto(d){return new Promise(res=>{const dlg=$('#oldDlg');$('#oldI
   if(!dlg.showModal)return res(confirm('Delete the old photo of this work? OK = delete it, Cancel = keep it.')?'delete':'keep');
   const done=x=>{dlg.close();res(x)};$('#oldKeep').onclick=()=>done('keep');$('#oldDel').onclick=()=>done('delete');$('#oldX').onclick=()=>done('');
   dlg.oncancel=e=>{e.preventDefault();done('')};dlg.showModal()})}
-$('#editCancel').addEventListener('click',()=>{endEdit();show('works')});
+$('#editCancel').addEventListener('click',()=>{endEdit();show('works');window.scrollTo(0,backY)});
+// After an edit is saved: back to Works & photos, with the saved work marked and in view
+function worksMsg(h){const m=$('#wMsg');m.hidden=!h;m.innerHTML=h?`<div class="msg ok"><div>${h}</div><button type="button" class="btn ghost sm" id="wMsgX">Close</button></div>`:'';
+  if(h)$('#wMsgX').onclick=()=>{worksMsg('');document.querySelectorAll('#worksOut .saved').forEach(x=>x.classList.remove('saved'))};else savedId=''}
+function showSaved(id,html){savedId=id;const hid=!rowsFor().some(d=>d.id===id);
+  worksMsg(html+(hid?' This work does not match the filters you have set, so it is not in the list. <button type="button" class="btn ghost sm" id="wAll">Clear filters and show it</button>':''));
+  if(hid)$('#wAll').onclick=()=>{F={};q='';$('#fq').value='';showSaved(id,html)};
+  show('works');render();const el=$('#worksOut .saved');if(el)el.scrollIntoView({block:'center',inline:'nearest'});else window.scrollTo(0,$('#v-works').offsetTop-20)}
 async function saveEdit(v){
   const old=ALL.find(x=>x.id===editId),ask=photoData&&old&&old.pid?await askOldPhoto(old):'keep';
   if(!ask){addMsg('info','Not saved. Press Save changes when you are ready.');return}
@@ -734,11 +749,15 @@ async function saveEdit(v){
     if(!g.update)throw new Error('the Google Apps Script needs updating before works can be edited (paste the new Code.gs and deploy a new version)');
     const j=await (await fetch(ADD_URL,{method:'POST',body:JSON.stringify(body)})).json();
     if(!j.ok||!j.updated)throw new Error(j.error||'not saved');
-    const id=editId;endEdit();
-    addMsg('ok',`Changes to ID <b>${esc(id)}</b> saved. The list, map and reports refresh in a moment.`+(body.kml?' The new KML shape appears on the map within about 15 minutes.':'')
+    const id=editId,at=ALL.findIndex(x=>x.id===id);endEdit();
+    // show the new details at once; the sheet is then read again
+    if(at>=0){const n={...ALL[at],lat:body.lat,lng:body.lng};for(const k of ['division','range','section','beat','comp','location','scheme','year','structure'])n[k]=body[k];
+      if(j.photo)n.photo=j.photo;if(j.kml)n.kml=j.kml;if(j.date)n.date=j.date.split('-').reverse().join('/');
+      ALL[at]=derive(n);colorOf[n.structure]||=PAL[Object.keys(colorOf).length%PAL.length];fillAddLists()}
+    showSaved(id,(j.queued?`Changes to ID <b>${esc(id)}</b> are kept on this phone and will be uploaded when the internet is back.`:`Changes to ID <b>${esc(id)}</b> saved.`)+(body.kml?' The new KML shape appears on the map within about 15 minutes.':'')
       +(body.date&&!j.queued&&j.date!==body.date?' <b>The photo date was not saved</b>: the Google script needs updating (see Code.gs).':'')
       +(ask!=='delete'?'':j.queued?' The old photo is deleted when this change is uploaded.':j.oldPhoto==='deleted'?' The old photo was moved to the Google Drive bin.':` <b>The old photo was not deleted</b>: ${esc(j.oldPhoto||'the Google Apps Script needs updating (paste the new Code.gs and deploy a new version)')}.`));
-    reloadSheet();
+    if(!j.queued)reloadSheet();
   }catch(err){addMsg('err','Not saved: '+esc(err.message)+'.')}
   finally{$('#aSave').disabled=false}}
 function toggleFs(){const w=$('#mapwrap');
