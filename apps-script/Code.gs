@@ -122,13 +122,14 @@ function updateRecord(d) {
     set('structure', String(d.structure).trim());
     set('latitude', num(d.lat));
     set('longitude', num(d.lng));
-    let photoUrl = '', kmlUrl = '';
+    let photoUrl = '', kmlUrl = '', oldPhoto = '';
     if (d.photo) {
       const name = id + '.Photo.' + Utilities.formatDate(now, TZ, 'HHmmss') + '.jpg';
       const file = DriveApp.getFolderById(FOLDER_ID).createFile(Utilities.newBlob(Utilities.base64Decode(String(d.photo).split(',').pop()), 'image/jpeg', name));
       photoUrl = 'https://drive.google.com/file/d/' + file.getId() + '/view';
       set('photourl', photoUrl);
       set('picturetakendate', Utilities.parseDate(Utilities.formatDate(now, TZ, 'yyyy-MM-dd'), TZ, 'yyyy-MM-dd'), 'dd/mm/yyyy');
+      if (d.deleteOldPhoto === true) oldPhoto = deleteOldPhoto(vals, r, col('photourl'), String(d.oldPhotoId || ''));
     }
     if (d.kml) {
       const ext = d.kmlType === 'kmz' ? 'kmz' : 'kml';
@@ -137,9 +138,32 @@ function updateRecord(d) {
       kmlUrl = 'https://drive.google.com/file/d/' + kf.getId() + '/view';
       set('kmlfile', kmlUrl);
     }
-    return out({ ok: true, id: id, updated: true, photo: photoUrl, kml: kmlUrl });
+    return out({ ok: true, id: id, updated: true, photo: photoUrl, kml: kmlUrl, oldPhoto: oldPhoto });
   } finally {
     lock.releaseLock();
+  }
+}
+
+/**
+ * Moves the replaced photo of row r to the Drive bin (it can be restored for 30 days). vals = the sheet before the change.
+ * Only the photo that this row had, only from the works_Images folder, and not if another work uses the same photo.
+ * Returns 'deleted' or the reason it was kept. The record itself is already saved, so this never throws.
+ */
+function deleteOldPhoto(vals, r, c, wantedId) {
+  try {
+    const idOf = v => (String(v || '').match(/[-\w]{25,}/) || [''])[0];
+    const old = c < 0 ? '' : idOf(vals[r][c]);
+    if (!old) return 'this record had no old photo';
+    if (old !== wantedId) return 'the photo of this record was changed by someone else in the meantime';
+    if (vals.some((row, i) => i > 0 && i !== r && idOf(row[c]) === old)) return 'another work uses the same photo';
+    const file = DriveApp.getFileById(old), parents = file.getParents();
+    let ours = false;
+    while (parents.hasNext()) if (parents.next().getId() === FOLDER_ID) ours = true;
+    if (!ours) return 'it is not in the works photo folder';
+    file.setTrashed(true);
+    return 'deleted';
+  } catch (err) {
+    return 'Google Drive did not allow it (' + String(err && err.message || err) + ')';
   }
 }
 

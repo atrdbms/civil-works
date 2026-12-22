@@ -108,6 +108,7 @@ td img{width:64px;height:48px;object-fit:cover;border-radius:4px;cursor:zoom-in;
 .rep h2{font-size:22px;margin:4px 0 12px}
 .wlist td{vertical-align:middle}.wlist td.nw,.nw{white-space:nowrap}
 .btn.sm{min-height:34px;padding:4px 14px;font-size:14px}
+.editbar[hidden]{display:none!important}
 .editbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#fff6e0;border:1px solid #f0d28a;border-radius:4px;padding:10px 12px;margin-top:10px;font-size:15px}
 #curPhoto{max-width:160px;max-height:120px;border-radius:4px;border:1px solid var(--line)}
 .empty{padding:30px;text-align:center;color:var(--mute)}
@@ -125,10 +126,10 @@ body[data-view=add] .filters,body[data-view=add] .kpiband,body[data-view=add] #s
 .msg.ok{background:#e3f4e8;color:#14532d;border:1px solid #9fd3ae}
 .msg.err{background:#fdecea;color:#8a1c12;border:1px solid #f1b0a8}
 .msg.info{background:#fff6e0;color:#6b4a00;border:1px solid #f0d28a}
-#dupDlg{border:0;border-top:4px solid var(--tiger);border-radius:10px;padding:18px;max-width:min(640px,94vw);width:100%;background:var(--card);color:var(--ink);box-shadow:0 10px 40px #0006}
-#dupDlg::backdrop{background:#000a}
-#dupDlg h3{font-size:20px;margin-bottom:6px}
-#dupDlg p{margin:0 0 10px;font-size:15px;color:var(--mute)}
+#dupDlg,#oldDlg{border:0;border-top:4px solid var(--tiger);border-radius:10px;padding:18px;max-width:min(640px,94vw);width:100%;background:var(--card);color:var(--ink);box-shadow:0 10px 40px #0006}
+#dupDlg::backdrop,#oldDlg::backdrop{background:#000a}
+#dupDlg h3,#oldDlg h3{font-size:20px;margin-bottom:6px}
+#dupDlg p,#oldDlg p{margin:0 0 10px;font-size:15px;color:var(--mute)}
 .duplist{display:grid;gap:10px;max-height:55vh;overflow:auto;margin-bottom:14px}
 .dupitem{display:flex;gap:12px;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px;line-height:1.45}
 .dupitem img{width:84px;height:84px;object-fit:cover;border-radius:6px;flex:none}
@@ -169,6 +170,17 @@ footer{padding:16px max(4vw,16px);font-size:13px;color:var(--mute);border-top:1p
    <div class="editbar" id="editBar" hidden><span id="editInfo"></span><button type="button" class="btn ghost sm" id="editCancel">Cancel editing</button></div>
    <div class="msg info" id="addOff" hidden>Saving isn't switched on yet. The Google Apps Script link still needs to be added to the site.</div>
    <div class="fgrid">
+    <div class="wide"><div style="font-size:14px;font-weight:600;margin-bottom:6px">Photo <span class="req" id="aPhotoReq">*</span><small id="aPhotoKeep" style="font-weight:400;color:var(--mute)" hidden> (optional: leave it to keep the current photo, or take a new one to replace it)</small></div>
+     <div class="photobox">
+      <img id="curPhoto" alt="Current photo" hidden>
+      <button type="button" class="btn" id="aCam">Take photo</button>
+      <button type="button" class="btn ghost" id="aGal">Choose from gallery</button>
+      <input type="file" id="aCamIn" class="vh" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
+      <input type="file" id="aGalIn" class="vh" accept="image/*" tabindex="-1" aria-hidden="true">
+      <img id="pPrev" alt="Selected photo preview">
+     </div>
+     <div class="kmlinfo" style="margin-top:6px">If the photo has its latitude and longitude, in the file or printed on the picture, the range, section, beat and compartment are filled in for you.</div>
+     <div id="aPlace" role="status"></div></div>
     <label><span>Year <span class="req">*</span></span><select id="aYear" required></select></label>
     <label><span>Division <span class="req">*</span></span><select id="aDivision" required></select></label>
     <label><span>Range <span class="req">*</span></span><select id="aRange" required></select></label>
@@ -181,15 +193,6 @@ footer{padding:16px max(4vw,16px);font-size:13px;color:var(--mute);border-top:1p
     <label>Latitude<input id="aLat" inputmode="decimal" placeholder="16.18"></label>
     <label>Longitude<input id="aLng" inputmode="decimal" placeholder="78.55"></label>
     <div class="wide"><button type="button" class="btn ghost" id="aGps">Use my current location</button> <span class="kmlinfo" id="aGpsInfo"></span></div>
-    <div class="wide"><div style="font-size:14px;font-weight:600;margin-bottom:6px">Photo <span class="req" id="aPhotoReq">*</span><small id="aPhotoKeep" style="font-weight:400;color:var(--mute)" hidden> (optional: leave it to keep the current photo, or take a new one to replace it)</small></div>
-     <div class="photobox">
-      <img id="curPhoto" alt="Current photo" hidden>
-      <button type="button" class="btn" id="aCam">Take photo</button>
-      <button type="button" class="btn ghost" id="aGal">Choose from gallery</button>
-      <input type="file" id="aCamIn" class="vh" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
-      <input type="file" id="aGalIn" class="vh" accept="image/*" tabindex="-1" aria-hidden="true">
-      <img id="pPrev" alt="Selected photo preview">
-     </div></div>
     <div class="wide"><div style="font-size:14px;font-weight:600;margin-bottom:6px">KML / KMZ file <small style="font-weight:400;color:var(--mute)">(optional, boundary or line of the work)</small></div>
      <div class="photobox">
       <button type="button" class="btn ghost" id="aKmlBtn">Choose KML / KMZ file</button>
@@ -250,11 +253,15 @@ footer{padding:16px max(4vw,16px);font-size:13px;color:var(--mute);border-top:1p
  <div class="bar"><button type="button" class="btn ghost" id="camX" style="background:#fff">Cancel</button><button type="button" class="shut" id="camShot" aria-label="Capture photo"></button><button type="button" class="btn ghost" id="camFlip" style="background:#fff">Switch camera</button></div></div>
 <dialog id="dupDlg" aria-labelledby="dupTitle"><h3 id="dupTitle">A record already exists at this location</h3><p id="dupSub"></p><div class="duplist" id="dupList"></div>
 <div class="dupbtns"><button type="button" class="btn ghost" id="dupNo">Cancel</button><button type="button" class="btn" id="dupYes">Continue</button></div></dialog>
+<dialog id="oldDlg" aria-labelledby="oldTitle"><h3 id="oldTitle">What should happen to the old photo?</h3>
+<img id="oldImg" alt="Old photo of this work" style="max-width:100%;max-height:200px;border-radius:4px;margin-bottom:10px"><p>The new photo replaces it on this record. A deleted photo stays in the Google Drive bin for 30 days, then it is gone for good.</p>
+<div class="dupbtns"><button type="button" class="btn ghost" id="oldX">Cancel</button><button type="button" class="btn ghost" id="oldDel">Delete old photo</button><button type="button" class="btn" id="oldKeep">Keep old photo</button></div></dialog>
 <div id="lb" role="dialog" aria-label="Photo"><div><img id="lbImg" alt=""><p id="lbCap"></p></div></div>
 
 <script src="assets/leaflet/leaflet.js"></script>
 <script src="assets/togeojson.umd.js"></script>
 <script src="assets/fflate.umd.js"></script>
+<script src="assets/photo-location.js"></script>
 <script>
 {
 const SHEET_ID='1zQYDFJ8cJNiZhuKysX9rHrJRUg--cde7or3h9hllRSQ', SHEET_NAME='works';
@@ -387,15 +394,18 @@ function bndPop(p,kind){const rows=kind==='comp'?[['Compartment',p.comp],['Block
 function labelPt(f){const b=L.geoJSON(f).getBounds(),c=b.getCenter();if(inGeom(c.lng,c.lat,f.geometry))return c;
   // centre falls outside (odd shape): scan a grid for an inside point
   for(let i=1;i<10;i++)for(let j=1;j<10;j++){const la=b.getSouth()+(b.getNorth()-b.getSouth())*i/10,ln=b.getWest()+(b.getEast()-b.getWest())*j/10;if(inGeom(ln,la,f.geometry))return L.latLng(la,ln)}return c}
+const bndReq={};
+function getBnd(kind){return bndReq[kind]||=fetch(kind==='comp'?'kml/compartments.geojson':'kml/beats.geojson').then(r=>{if(!r.ok)throw new Error('boundary map not found');return r.json()})
+  .then(g=>BND[kind]=g).catch(e=>{delete bndReq[kind];throw e})}
 function loadBoundaries(){
-  const mkLayer=(url,kind,grp,style,minZ)=>fetch(url).then(r=>r.ok?r.json():null).then(g=>{if(!g)return;BND[kind]=g;
+  const mkLayer=(kind,grp,style,minZ)=>getBnd(kind).then(g=>{
     const labels=L.layerGroup();
     L.geoJSON(g,{pane:'bnd',style:()=>style,onEachFeature:(f,l)=>{l.bindPopup(bndPop(f.properties,kind),{maxWidth:260});
       const t=kind==='comp'?f.properties.comp:f.properties.beat;if(t)labels.addLayer(L.tooltip({permanent:true,direction:'center',className:'blbl '+kind,interactive:false}).setLatLng(labelPt(f)).setContent(esc(t)))}}).eachLayer(l=>grp.addLayer(l));
     const upd=()=>{const on=map.hasLayer(grp)&&map.getZoom()>=minZ;if(on&&!map.hasLayer(labels))labels.addTo(map);if(!on&&map.hasLayer(labels))map.removeLayer(labels)};
     map.on('zoomend overlayadd overlayremove',upd);upd();renderChk()}).catch(()=>{});
-  mkLayer('kml/compartments.geojson','comp',compL,{color:'#ffffff',weight:1.2,opacity:.85,dashArray:'4 3',fill:true,fillOpacity:0},13);
-  mkLayer('kml/beats.geojson','beat',beatL,{color:'#ffe14d',weight:2.5,opacity:.95,fill:false},11);
+  mkLayer('comp',compL,{color:'#ffffff',weight:1.2,opacity:.85,dashArray:'4 3',fill:true,fillOpacity:0},13);
+  mkLayer('beat',beatL,{color:'#ffe14d',weight:2.5,opacity:.95,fill:false},11);
 }
 // Location check: compare each work's sheet beat / compartment with the boundary map at its coordinates
 const nm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -519,6 +529,54 @@ const pick=n=>{const v=$('#a'+n).value;return v==='__other'?$('#a'+n+'Other').va
 try{const pin=localStorage.getItem('atrPin');if(pin){$('#aPin').value=pin;$('#aRem').checked=true}}catch(e){}
 if(!ADD_URL){$('#addOff').hidden=false}
 let photoData='',kmlData='',kmlName='';
+// ---- Fill latitude, longitude, division, range, section, beat and compartment from a photo or a location ----
+// What was typed or chosen by hand is never replaced without asking; values filled in by the page itself are.
+const AREA=[15.9,78,17,79.6]; // south, west, north, east: the reserve with a small margin
+let photoSeq=0,autoPos='',autoBeat='';
+const posNow=()=>$('#aLat').value.trim()+','+$('#aLng').value.trim(), beatNow=()=>HL.map(h=>$('#a'+h).value).join('|')+'|'+$('#aComp').value.trim();
+function placeMsg(t,h){$('#aPlace').innerHTML=h?`<div class="msg ${t}">${h}</div>`:''}
+function placeReset(){photoSeq++;autoPos=autoBeat='';placeMsg()}
+const plain=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function alike(a,b){if(a===b)return 1;if(!a||!b)return 0;let p=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}
+  return 1-p[b.length]/Math.max(a.length,b.length)}
+// The boundary map and the beat list spell some names differently (Kambala pally / Kambalapally): take the closest row.
+// The side of a beat, as in "(N)" or "(S)", must be the same.
+const beatSide=s=>(String(s).match(/\(\s*([a-z0-9]+)\s*\)\s*$/i)||['',''])[1].toLowerCase();
+function listRow(p){let best=null,top=0;
+  for(const r of BEATS){if(beatSide(r[3])!==beatSide(p.beat))continue;const m=plain(p.beat),l=plain(r[3]),b=Math.max(alike(m,l),l.length>5&&m.startsWith(l)?.8:0);if(b<.7)continue;
+    const x=b*.55+alike(plain(p.section),plain(r[2]))*.2+alike(plain(p.range),plain(r[1]))*.2+alike(plain(p.division),plain(r[0]))*.05;if(x>top){top=x;best=r}}
+  return top>=.75?best:null}
+async function placeAt(lat,lng){const[beats,comps]=await Promise.all([getBnd('beat'),getBnd('comp')]);
+  const b=findIn(beats,lat,lng),c=findIn(comps,lat,lng),p=(b||c||{}).properties;if(!p)return null;
+  const comp=c&&Number(c.properties.comp)>0?String(Number(c.properties.comp)):'';return{map:p,row:listRow(p),comp}}
+function setPlace(row,comp){HL.forEach((h,i)=>{fillHier(i);setSel('a'+h,row[i])});$('#aComp').value=comp;autoBeat=beatNow()}
+function clearAutoBeat(){if(autoBeat&&beatNow()===autoBeat){HL.forEach(h=>$('#a'+h).value='');fillHier(0);$('#aComp').value=''}autoBeat=''}
+// Another photo was chosen: a location filled in from the previous one no longer applies
+function clearAuto(){photoSeq++;placeMsg();if(autoPos&&posNow()===autoPos){$('#aLat').value=$('#aLng').value='';clearAutoBeat()}autoPos=''}
+// how = where the location came from, shown to the officer. pos = also put it in the latitude and longitude boxes
+async function fillPlace(lat,lng,how,pos,note){const seq=++photoSeq;
+  let f=null,err='';try{f=await placeAt(lat,lng)}catch(e){err='The boundary map could not be loaded, so please choose the range, section and beat yourself.'}
+  if(seq!==photoSeq)return;
+  const la=lat.toFixed(6),ln=lng.toFixed(6),at=`${how}: <b>${la}, ${ln}</b>.`;
+  const names=f&&f.row?`${f.row.map(esc).join(' › ')}${f.comp?' · Compartment '+esc(f.comp):' · no compartment number on the map'}`:'';
+  const none=err||(!f?'This location is outside the beat boundaries of the reserve. Check the latitude and longitude, or choose the range, section and beat yourself.'
+    :!f.row?`The map shows ${esc(f.map.beat)} beat, ${esc(f.map.section)} section, ${esc(f.map.range)} range, but that beat is not in the beat list. Please choose it yourself.`:'');
+  const apply=()=>{if(pos){$('#aLat').value=la;$('#aLng').value=ln;autoPos=posNow();$('#aGpsInfo').textContent=''}
+    if(names)setPlace(f.row,f.comp);else clearAutoBeat();
+    placeMsg(none?'err':'ok',`${at}${note?' '+note:''}<br>${none||`Filled in: <b>${names}</b>. Change anything that is wrong before you save.`}`);
+    dupAsk('fill')};
+  const samePos=!pos||posNow()===','||posNow()===autoPos||(Math.abs($('#aLat').value-lat)<2e-5&&Math.abs($('#aLng').value-lng)<2e-5);
+  const now=beatNow(),samePlace=!names||!$('#aBeat').value||now===autoBeat||now===[...f.row,f.comp].join('|');
+  if(samePos&&samePlace)return apply();
+  placeMsg('info',`${at}${note?' '+note:''}<br>${none||`The map shows: <b>${names}</b>.`} The form already has other details, so nothing was changed. <button type="button" class="btn ghost sm" id="aUse">Use the new location</button>`);
+  $('#aUse').onclick=apply}
+async function photoPlace(file){const seq=++photoSeq;placeMsg('info','Looking for the latitude and longitude in the photo… This can take up to a minute on some phones. You can keep filling in the form.');
+  let r=null,why='';try{r=await PhotoLocation.read(file,AREA)}catch(e){why=e.message||String(e)}
+  if(seq!==photoSeq)return;
+  if(!r)return placeMsg('info',(why?'The text printed on the photo could not be read ('+esc(why)+').':'No latitude and longitude was found in this photo.')+' Type them in, or press <b>Use my current location</b> if you are at the work.');
+  return fillPlace(r.lat,r.lng,r.from==='file'?'Location stored in the photo':'Location printed on the photo',true,
+    r.from==='file'?'':r.sure?'Check that it matches the photo.':'<b>The printed text was hard to read, so check every digit against the photo.</b>')}
 $('#aKmlBtn').addEventListener('click',()=>$('#aKmlIn').click());
 $('#aKmlClr').addEventListener('click',()=>{kmlData=kmlName='';$('#aKmlInfo').textContent='';$('#aKmlClr').hidden=true});
 $('#aKmlIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -545,18 +603,21 @@ $('#camX').addEventListener('click',camClose);
 $('#camFlip').addEventListener('click',async()=>{camFacing=camFacing==='environment'?'user':'environment';try{await camStart()}catch(e){}});
 $('#camShot').addEventListener('click',()=>{const v=$('#camV');if(!v.videoWidth)return;
   const k=Math.min(1,1600/Math.max(v.videoWidth,v.videoHeight));const c=document.createElement('canvas');c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);
-  c.getContext('2d').drawImage(v,0,0,c.width,c.height);photoData=c.toDataURL('image/jpeg',.85);$('#pPrev').src=photoData;$('#pPrev').style.display='block';camClose()});
+  c.getContext('2d').drawImage(v,0,0,c.width,c.height);photoData=c.toDataURL('image/jpeg',.85);$('#pPrev').src=photoData;$('#pPrev').style.display='block';camClose();
+  clearAuto();if(posNow()===',')gpsNow()}); // a new photo is taken at the work, so the phone's own location is used
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&camStream)camClose()});$('#aGal').addEventListener('click',()=>$('#aGalIn').click());
-async function takePhoto(e){const f=e.target.files[0];e.target.value='';if(!f)return;
+async function takePhoto(e){const f=e.target.files[0];e.target.value='';if(!f)return;clearAuto();
   try{const url=URL.createObjectURL(f);const img=new Image();await new Promise((ok,bad)=>{img.onload=ok;img.onerror=()=>bad(new Error('not an image'));img.src=url});
     const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);photoData=c.toDataURL('image/jpeg',.82);URL.revokeObjectURL(url);
-    $('#pPrev').src=photoData;$('#pPrev').style.display='block'}catch(err){addMsg('err','Could not read that photo: '+err.message)}}
+    $('#pPrev').src=photoData;$('#pPrev').style.display='block'}catch(err){addMsg('err','Could not read that photo: '+err.message);return}
+  photoPlace(f)}
 $('#aCamIn').addEventListener('change',takePhoto);$('#aGalIn').addEventListener('change',takePhoto);
-$('#aGps').addEventListener('click',()=>{if(!navigator.geolocation){$('#aGpsInfo').textContent='Location is not available on this device.';return}
+function gpsNow(){if(!navigator.geolocation){$('#aGpsInfo').textContent='Location is not available on this device.';return}
   $('#aGpsInfo').textContent='Getting location…';
-  navigator.geolocation.getCurrentPosition(p=>{$('#aLat').value=p.coords.latitude.toFixed(6);$('#aLng').value=p.coords.longitude.toFixed(6);$('#aGpsInfo').textContent='Accuracy about '+Math.round(p.coords.accuracy)+' m';dupAsk('fill')},
-    err=>{$('#aGpsInfo').textContent='Could not get location: '+err.message+'. Allow location access, or type the coordinates.'},{enableHighAccuracy:true,timeout:20000,maximumAge:0})});
+  navigator.geolocation.getCurrentPosition(p=>{$('#aGpsInfo').textContent='';fillPlace(p.coords.latitude,p.coords.longitude,'Location of this device, accuracy about '+Math.round(p.coords.accuracy)+' m',true)},
+    err=>{$('#aGpsInfo').textContent='Could not get location: '+err.message+'. Allow location access, or type the coordinates.'},{enableHighAccuracy:true,timeout:20000,maximumAge:0})}
+$('#aGps').addEventListener('click',gpsNow);
 // ---- Duplicate location check: warn when a work already exists within ±0.00200° of latitude AND longitude ----
 const DUP_TOL=0.002;let dupOk='';
 function dupKey(){return $('#aLat').value.trim()+','+$('#aLng').value.trim()}
@@ -571,10 +632,11 @@ function dupAsk(mode){return new Promise(res=>{const n=nearWorks();if(!n.length|
     ${[d.division,d.range,d.section,d.beat].filter(x=>x&&x!=='(blank)').map(esc).join(' › ')}${d.comp?' · Comp. '+esc(d.comp):''}<br>
     Lat ${esc(d.lat)}, Long ${esc(d.lng)} · about ${m} m away</div></div>`).join('');
   $('#dupYes').textContent=mode==='save'?'Save anyway':'Continue';$('#dupNo').textContent=mode==='save'?'Don\'t save':'Clear coordinates';
-  const done=ok=>{dlg.close();$('#dupYes').onclick=$('#dupNo').onclick=dlg.oncancel=null;if(ok)dupOk=dupKey();else if(mode!=='save'){$('#aLat').value=$('#aLng').value='';$('#aGpsInfo').textContent=''}res(ok)};
+  const done=ok=>{dlg.close();$('#dupYes').onclick=$('#dupNo').onclick=dlg.oncancel=null;if(ok)dupOk=dupKey();else if(mode!=='save'){$('#aLat').value=$('#aLng').value='';$('#aGpsInfo').textContent='';placeReset()}res(ok)};
   $('#dupYes').onclick=()=>done(true);$('#dupNo').onclick=()=>done(false);dlg.oncancel=e=>{e.preventDefault();done(false)};
   if(dlg.showModal)dlg.showModal();else res(confirm($('#dupTitle').textContent+'. Continue?'))})}
-['aLat','aLng'].forEach(i=>$('#'+i).addEventListener('change',()=>{if($('#aLat').value.trim()&&$('#aLng').value.trim())dupAsk('fill')}));
+['aLat','aLng'].forEach(i=>$('#'+i).addEventListener('change',()=>{const la=parseFloat($('#aLat').value),ln=parseFloat($('#aLng').value);
+  if(isFinite(la)&&isFinite(ln))fillPlace(la,ln,'Location typed in',false)}));
 function addMsg(t,m){$('#aMsg').innerHTML=`<div class="msg ${t}">${m}</div>`}
 $('#addForm').addEventListener('submit',async e=>{e.preventDefault();
   const v=id=>$('#'+id).value.trim();
@@ -597,7 +659,7 @@ $('#addForm').addEventListener('submit',async e=>{e.preventDefault();
     if(!j.ok)throw new Error(j.error||'not saved');
     addMsg('ok',`Saved as ID <b>${esc(j.id)}</b>. It now shows in the dashboard, map and reports.`+(kmlData?(j.kml?' The KML shape appears on the map within about 15 minutes.':' <b>The KML file was not saved</b>: the Google script needs updating (see Code.gs).'):''));
     kmlData=kmlName='';$('#aKmlInfo').textContent='';$('#aKmlClr').hidden=true;
-    ['aComp','aLocation','aLat','aLng','aStructureOther','aSchemeOther'].forEach(i=>$('#'+i).value='');$('#aStructureOther').hidden=$('#aSchemeOther').hidden=true;photoData='';$('#pPrev').style.display='none';$('#aGpsInfo').textContent='';
+    ['aComp','aLocation','aLat','aLng','aStructureOther','aSchemeOther'].forEach(i=>$('#'+i).value='');$('#aStructureOther').hidden=$('#aSchemeOther').hidden=true;photoData='';$('#pPrev').style.display='none';$('#aGpsInfo').textContent='';placeReset();autoBeat=beatNow(); // the next photo may replace the beat kept from this record
     reloadSheet();
   }catch(err){addMsg('err','Not saved: '+esc(err.message)+'. Check the connection and the PIN, then try again.')}
   finally{$('#aSave').disabled=false}});
@@ -608,7 +670,7 @@ function setSel(id,val){const sel=$('#'+id);val=String(val||'');if(!val){sel.val
   sel.disabled=false;sel.value=val}
 function clearForm(){kmlData=kmlName='';photoData='';$('#aKmlInfo').textContent=$('#aKmlCur').textContent='';$('#aKmlClr').hidden=true;
   ['aComp','aLocation','aLat','aLng','aStructureOther','aSchemeOther'].forEach(i=>$('#'+i).value='');$('#aStructureOther').hidden=$('#aSchemeOther').hidden=true;
-  $('#pPrev').style.display='none';$('#aGpsInfo').textContent='';$('#aMsg').innerHTML='';dupOk=''}
+  $('#pPrev').style.display='none';$('#aGpsInfo').textContent='';$('#aMsg').innerHTML='';dupOk='';placeReset()}
 function startEdit(id){const d=ALL.find(x=>x.id===id);if(!d)return;
   clearForm();editId=id;const b=x=>x==='(blank)'?'':x;
   setSel('aYear',b(d.year));
@@ -624,9 +686,17 @@ function startEdit(id){const d=ALL.find(x=>x.id===id);if(!d)return;
 function endEdit(){editId='';clearForm();$('#editBar').hidden=true;$('#curPhoto').hidden=true;
   $('#aTitle').textContent='Add a civil work record';$('#aSub').textContent='The record is saved straight into the Google Sheet. The photo goes into the works photo folder in Google Drive.';
   $('#aPhotoReq').hidden=false;$('#aPhotoKeep').hidden=true;$('#aSave').textContent='Save record';fillHier(0)}
+// A replaced photo: ask what to do with the old one. Resolves to 'delete', 'keep' or '' (cancel)
+function askOldPhoto(d){return new Promise(res=>{const dlg=$('#oldDlg');$('#oldImg').src=d.thumb;$('#oldImg').hidden=!d.thumb;
+  if(!dlg.showModal)return res(confirm('Delete the old photo of this work? OK = delete it, Cancel = keep it.')?'delete':'keep');
+  const done=x=>{dlg.close();res(x)};$('#oldKeep').onclick=()=>done('keep');$('#oldDel').onclick=()=>done('delete');$('#oldX').onclick=()=>done('');
+  dlg.oncancel=e=>{e.preventDefault();done('')};dlg.showModal()})}
 $('#editCancel').addEventListener('click',()=>{endEdit();show('works')});
 async function saveEdit(v){
+  const old=ALL.find(x=>x.id===editId),ask=photoData&&old&&old.pid?await askOldPhoto(old):'keep';
+  if(!ask){addMsg('info','Not saved. Press Save changes when you are ready.');return}
   const body={action:'update',id:editId,pin:v('aPin'),year:v('aYear'),division:v('aDivision'),range:v('aRange'),section:v('aSection'),beat:v('aBeat'),comp:v('aComp'),location:v('aLocation'),scheme:pick('Scheme'),structure:pick('Structure'),lat:v('aLat'),lng:v('aLng'),photo:photoData,kml:kmlData,kmlType:kmlName};
+  if(ask==='delete'){body.deleteOldPhoto=true;body.oldPhotoId=old.pid}
   $('#aSave').disabled=true;addMsg('info','Saving changes…');
   try{// make sure the Google script knows how to edit; an older version would add a duplicate record instead
     const g=await (await fetch(ADD_URL)).json();
@@ -634,7 +704,8 @@ async function saveEdit(v){
     const j=await (await fetch(ADD_URL,{method:'POST',body:JSON.stringify(body)})).json();
     if(!j.ok||!j.updated)throw new Error(j.error||'not saved');
     const id=editId;endEdit();
-    addMsg('ok',`Changes to ID <b>${esc(id)}</b> saved. The list, map and reports refresh in a moment.`+(body.kml?' The new KML shape appears on the map within about 15 minutes.':''));
+    addMsg('ok',`Changes to ID <b>${esc(id)}</b> saved. The list, map and reports refresh in a moment.`+(body.kml?' The new KML shape appears on the map within about 15 minutes.':'')
+      +(ask!=='delete'?'':j.queued?' The old photo is deleted when this change is uploaded.':j.oldPhoto==='deleted'?' The old photo was moved to the Google Drive bin.':` <b>The old photo was not deleted</b>: ${esc(j.oldPhoto||'the Google Apps Script needs updating (paste the new Code.gs and deploy a new version)')}.`));
     reloadSheet();
   }catch(err){addMsg('err','Not saved: '+esc(err.message)+'.')}
   finally{$('#aSave').disabled=false}}
