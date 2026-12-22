@@ -179,9 +179,10 @@ footer{padding:16px max(4vw,16px);font-size:13px;color:var(--mute);border-top:1p
       <input type="file" id="aGalIn" class="vh" accept="image/*" tabindex="-1" aria-hidden="true">
       <img id="pPrev" alt="Selected photo preview">
      </div>
-     <div class="kmlinfo" style="margin-top:6px">If the photo has its latitude and longitude, in the file or printed on the picture, the range, section, beat and compartment are filled in for you.</div>
-     <div id="aPlace" role="status"></div></div>
-    <label><span>Year <span class="req">*</span></span><select id="aYear" required></select></label>
+     <div class="kmlinfo" style="margin-top:6px">If the photo has its latitude and longitude, in the file or printed on the picture, the range, section, beat and compartment are filled in for you. Its date fills in the photo date and year.</div>
+     <div id="aPlace" role="status"></div><div id="aWhen" role="status"></div></div>
+    <label><span>Photo date <span class="req">*</span></span><input type="date" id="aDate" required></label>
+    <label><span>Year <span class="req">*</span> <small>(April to March)</small></span><select id="aYear" required></select></label>
     <label><span>Division <span class="req">*</span></span><select id="aDivision" required></select></label>
     <label><span>Range <span class="req">*</span></span><select id="aRange" required></select></label>
     <label><span>Section <span class="req">*</span></span><select id="aSection" required></select></label>
@@ -534,8 +535,28 @@ let photoData='',kmlData='',kmlName='';
 const AREA=[15.9,78,17,79.6]; // south, west, north, east: the reserve with a small margin
 let photoSeq=0,autoPos='',autoBeat='';
 const posNow=()=>$('#aLat').value.trim()+','+$('#aLng').value.trim(), beatNow=()=>HL.map(h=>$('#a'+h).value).join('|')+'|'+$('#aComp').value.trim();
+// The photo's date goes into Photo date, and its financial year into Year, unless they were changed by hand
+let dateByHand=false,yearByHand=false;
+const iso=d=>`${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`, today=()=>{const n=new Date();return iso({y:n.getFullYear(),m:n.getMonth()+1,d:n.getDate()})};
+const longDate=d=>`${d.d} ${['January','February','March','April','May','June','July','August','September','October','November','December'][d.m-1]} ${d.y}`;
+const yearOf=v=>{const[y,m,d]=v.split('-').map(Number);return fy(new Date(y,m-1,d))};
+const okDate=v=>/^20\d\d-\d\d-\d\d$/.test(v)&&v<=today();
+function whenMsg(t,h){$('#aWhen').innerHTML=h?`<div class="msg ${t}">${h}</div>`:''}
+function dateReset(){dateByHand=yearByHand=false;$('#aDate').value=today();whenMsg()}
+function yearFrom(v){if(!okDate(v)||yearByHand||(editId&&$('#aYear').value))return false;setSel('aYear',yearOf(v));return true}
+function fillDate(d,force){const v=iso(d);
+  if(dateByHand&&!force&&$('#aDate').value!==v){whenMsg('info',`Date of the photo: <b>${longDate(d)}</b>. You had already chosen another date, so it was not changed. <button type="button" class="btn ghost sm" id="aUseD">Use ${longDate(d)}</button>`);$('#aUseD').onclick=()=>fillDate(d,true);return}
+  $('#aDate').value=v;dateByHand=false;const y=yearFrom(v);
+  const alt=d.other&&{...d,...d.other,other:{y:d.y,m:d.m,d:d.d}};
+  whenMsg('ok',`${d.from==='file'?'Date stored in the photo':'Date printed on the photo'}: <b>${longDate(d)}</b>. ${y?`Year set to <b>${yearOf(v)}</b>.`:`Year left as <b>${esc($('#aYear').value)}</b>.`}`
+    +(d.sure?'':' <b>The printed date was hard to read, so check it against the photo.</b>')
+    +(alt?`<br>The day and month could also be the other way round. <button type="button" class="btn ghost sm" id="aSwap">Use ${longDate(alt)}</button>`:''));
+  if(alt)$('#aSwap').onclick=()=>fillDate(alt,true)}
+$('#aDate').addEventListener('change',()=>{dateByHand=true;whenMsg();yearFrom($('#aDate').value)});
+$('#aYear').addEventListener('change',()=>{yearByHand=true});
+$('#aDate').value=$('#aDate').max=today();
 function placeMsg(t,h){$('#aPlace').innerHTML=h?`<div class="msg ${t}">${h}</div>`:''}
-function placeReset(){photoSeq++;autoPos=autoBeat='';placeMsg()}
+function placeReset(){photoSeq++;autoPos=autoBeat='';placeMsg();whenMsg()}
 const plain=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 function alike(a,b){if(a===b)return 1;if(!a||!b)return 0;let p=[...Array(b.length+1).keys()];
   for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}
@@ -553,7 +574,7 @@ async function placeAt(lat,lng){const[beats,comps]=await Promise.all([getBnd('be
 function setPlace(row,comp){HL.forEach((h,i)=>{fillHier(i);setSel('a'+h,row[i])});$('#aComp').value=comp;autoBeat=beatNow()}
 function clearAutoBeat(){if(autoBeat&&beatNow()===autoBeat){HL.forEach(h=>$('#a'+h).value='');fillHier(0);$('#aComp').value=''}autoBeat=''}
 // Another photo was chosen: a location filled in from the previous one no longer applies
-function clearAuto(){photoSeq++;placeMsg();if(autoPos&&posNow()===autoPos){$('#aLat').value=$('#aLng').value='';clearAutoBeat()}autoPos=''}
+function clearAuto(){photoSeq++;placeMsg();whenMsg();if(!dateByHand){$('#aDate').value=today();yearFrom(today())}if(autoPos&&posNow()===autoPos){$('#aLat').value=$('#aLng').value='';clearAutoBeat()}autoPos=''}
 // how = where the location came from, shown to the officer. pos = also put it in the latitude and longitude boxes
 async function fillPlace(lat,lng,how,pos,note){const seq=++photoSeq;
   let f=null,err='';try{f=await placeAt(lat,lng)}catch(e){err='The boundary map could not be loaded, so please choose the range, section and beat yourself.'}
@@ -571,9 +592,11 @@ async function fillPlace(lat,lng,how,pos,note){const seq=++photoSeq;
   if(samePos&&samePlace)return apply();
   placeMsg('info',`${at}${note?' '+note:''}<br>${none||`The map shows: <b>${names}</b>.`} The form already has other details, so nothing was changed. <button type="button" class="btn ghost sm" id="aUse">Use the new location</button>`);
   $('#aUse').onclick=apply}
-async function photoPlace(file){const seq=++photoSeq;placeMsg('info','Looking for the latitude and longitude in the photo… This can take up to a minute on some phones. You can keep filling in the form.');
+async function photoPlace(file){const seq=++photoSeq;placeMsg('info','Looking for the location and date in the photo… This can take up to a minute on some phones. You can keep filling in the form.');
   let r=null,why='';try{r=await PhotoLocation.read(file,AREA)}catch(e){why=e.message||String(e)}
   if(seq!==photoSeq)return;
+  const when=r&&r.date;r=r&&r.place;
+  if(when)fillDate(when);else if(!dateByHand)whenMsg('info','No date was found in this photo, so today\'s date is shown. Change it if the photo is older.');
   if(!r)return placeMsg('info',(why?'The text printed on the photo could not be read ('+esc(why)+').':'No latitude and longitude was found in this photo.')+' Type them in, or press <b>Use my current location</b> if you are at the work.');
   return fillPlace(r.lat,r.lng,r.from==='file'?'Location stored in the photo':'Location printed on the photo',true,
     r.from==='file'?'':r.sure?'Check that it matches the photo.':'<b>The printed text was hard to read, so check every digit against the photo.</b>')}
@@ -644,22 +667,24 @@ $('#addForm').addEventListener('submit',async e=>{e.preventDefault();
   if(!pick('Structure'))miss.splice(4,0,$('#aStructure').value==='__other'?'Structure (type the name)':'Structure');
   if($('#aScheme').value==='__other'&&!pick('Scheme'))miss.push('Scheme (type the name)');
   if(!photoData&&!editId)miss.push('Photo');
+  if(!v('aDate')&&(!editId||photoData))miss.unshift('Photo date');
   if(miss.length){addMsg('err','Please fill in: '+esc(miss.join(', ')));return}
+  if(v('aDate')&&!okDate(v('aDate'))){addMsg('err','The photo date must be a real date, not later than today.');return}
   const lat=v('aLat'),lng=v('aLng');
   if((lat||lng)&&!(isFinite(+lat)&&isFinite(+lng)&&+lat>5&&+lat<40&&+lng>65&&+lng<100)){addMsg('err','Latitude and longitude don\'t look right. Use decimal degrees, for example 16.18 and 78.55.');return}
   if((lat||lng)&&!(await dupAsk('save'))){addMsg('info','Not saved, because a record already exists at this location. Change the coordinates or open the existing work from the List of works.');return}
   if(!ADD_URL){addMsg('info','Saving isn\'t switched on yet, so this record was not saved.');return}
   try{if($('#aRem').checked)localStorage.setItem('atrPin',v('aPin'));else localStorage.removeItem('atrPin')}catch(e){}
   if(editId)return saveEdit(v);
-  const body={pin:v('aPin'),year:v('aYear'),division:v('aDivision'),range:v('aRange'),section:v('aSection'),beat:v('aBeat'),comp:v('aComp'),location:v('aLocation'),scheme:pick('Scheme'),structure:pick('Structure'),lat,lng,photo:photoData,kml:kmlData,kmlType:kmlName};
+  const body={pin:v('aPin'),year:v('aYear'),date:v('aDate'),division:v('aDivision'),range:v('aRange'),section:v('aSection'),beat:v('aBeat'),comp:v('aComp'),location:v('aLocation'),scheme:pick('Scheme'),structure:pick('Structure'),lat,lng,photo:photoData,kml:kmlData,kmlType:kmlName};
   $('#aSave').disabled=true;addMsg('info','Saving… uploading the photo can take a little while on a slow connection.');
   try{let j=await (await fetch(ADD_URL,{method:'POST',body:JSON.stringify(body)})).json();
     // older script versions required a location: retry once with a dash
     if(!j.ok&&/missing location/i.test(j.error||'')&&!body.location){body.location='-';j=await (await fetch(ADD_URL,{method:'POST',body:JSON.stringify(body)})).json()}
     if(!j.ok)throw new Error(j.error||'not saved');
-    addMsg('ok',`Saved as ID <b>${esc(j.id)}</b>. It now shows in the dashboard, map and reports.`+(kmlData?(j.kml?' The KML shape appears on the map within about 15 minutes.':' <b>The KML file was not saved</b>: the Google script needs updating (see Code.gs).'):''));
+    addMsg('ok',`Saved as ID <b>${esc(j.id)}</b>. It now shows in the dashboard, map and reports.`+(body.date&&body.date!==today()&&!j.queued&&j.date!==body.date?' <b>The photo date was saved as today</b>: the Google script needs updating (see Code.gs).':'')+(kmlData?(j.kml?' The KML shape appears on the map within about 15 minutes.':' <b>The KML file was not saved</b>: the Google script needs updating (see Code.gs).'):''));
     kmlData=kmlName='';$('#aKmlInfo').textContent='';$('#aKmlClr').hidden=true;
-    ['aComp','aLocation','aLat','aLng','aStructureOther','aSchemeOther'].forEach(i=>$('#'+i).value='');$('#aStructureOther').hidden=$('#aSchemeOther').hidden=true;photoData='';$('#pPrev').style.display='none';$('#aGpsInfo').textContent='';placeReset();autoBeat=beatNow(); // the next photo may replace the beat kept from this record
+    ['aComp','aLocation','aLat','aLng','aStructureOther','aSchemeOther'].forEach(i=>$('#'+i).value='');$('#aStructureOther').hidden=$('#aSchemeOther').hidden=true;photoData='';$('#pPrev').style.display='none';$('#aGpsInfo').textContent='';placeReset();dateReset();autoBeat=beatNow(); // the next photo may replace the beat kept from this record
     reloadSheet();
   }catch(err){addMsg('err','Not saved: '+esc(err.message)+'. Check the connection and the PIN, then try again.')}
   finally{$('#aSave').disabled=false}});
@@ -670,10 +695,11 @@ function setSel(id,val){const sel=$('#'+id);val=String(val||'');if(!val){sel.val
   sel.disabled=false;sel.value=val}
 function clearForm(){kmlData=kmlName='';photoData='';$('#aKmlInfo').textContent=$('#aKmlCur').textContent='';$('#aKmlClr').hidden=true;
   ['aComp','aLocation','aLat','aLng','aStructureOther','aSchemeOther'].forEach(i=>$('#'+i).value='');$('#aStructureOther').hidden=$('#aSchemeOther').hidden=true;
-  $('#pPrev').style.display='none';$('#aGpsInfo').textContent='';$('#aMsg').innerHTML='';dupOk='';placeReset()}
+  $('#pPrev').style.display='none';$('#aGpsInfo').textContent='';$('#aMsg').innerHTML='';dupOk='';placeReset();dateReset()}
 function startEdit(id){const d=ALL.find(x=>x.id===id);if(!d)return;
   clearForm();editId=id;const b=x=>x==='(blank)'?'':x;
   setSel('aYear',b(d.year));
+  {const m=/^(\d{1,2})\/(\d{1,2})\/(20\d\d)$/.exec(b(d.date)||'');$('#aDate').value=m?iso({y:+m[3],m:+m[2],d:+m[1]}):''}
   HL.forEach((h,i)=>{fillHier(i);setSel('a'+h,b(d[h.toLowerCase()]))});
   for(const[n,k]of AF)setSel('a'+n,b(d[k]));
   $('#aComp').value=d.comp||'';$('#aLocation').value=d.location||'';$('#aLat').value=d.lat||'';$('#aLng').value=d.lng||'';dupOk=dupKey();
@@ -695,7 +721,7 @@ $('#editCancel').addEventListener('click',()=>{endEdit();show('works')});
 async function saveEdit(v){
   const old=ALL.find(x=>x.id===editId),ask=photoData&&old&&old.pid?await askOldPhoto(old):'keep';
   if(!ask){addMsg('info','Not saved. Press Save changes when you are ready.');return}
-  const body={action:'update',id:editId,pin:v('aPin'),year:v('aYear'),division:v('aDivision'),range:v('aRange'),section:v('aSection'),beat:v('aBeat'),comp:v('aComp'),location:v('aLocation'),scheme:pick('Scheme'),structure:pick('Structure'),lat:v('aLat'),lng:v('aLng'),photo:photoData,kml:kmlData,kmlType:kmlName};
+  const body={action:'update',id:editId,pin:v('aPin'),year:v('aYear'),date:v('aDate'),division:v('aDivision'),range:v('aRange'),section:v('aSection'),beat:v('aBeat'),comp:v('aComp'),location:v('aLocation'),scheme:pick('Scheme'),structure:pick('Structure'),lat:v('aLat'),lng:v('aLng'),photo:photoData,kml:kmlData,kmlType:kmlName};
   if(ask==='delete'){body.deleteOldPhoto=true;body.oldPhotoId=old.pid}
   $('#aSave').disabled=true;addMsg('info','Saving changes…');
   try{// make sure the Google script knows how to edit; an older version would add a duplicate record instead
@@ -705,6 +731,7 @@ async function saveEdit(v){
     if(!j.ok||!j.updated)throw new Error(j.error||'not saved');
     const id=editId;endEdit();
     addMsg('ok',`Changes to ID <b>${esc(id)}</b> saved. The list, map and reports refresh in a moment.`+(body.kml?' The new KML shape appears on the map within about 15 minutes.':'')
+      +(body.date&&!j.queued&&j.date!==body.date?' <b>The photo date was not saved</b>: the Google script needs updating (see Code.gs).':'')
       +(ask!=='delete'?'':j.queued?' The old photo is deleted when this change is uploaded.':j.oldPhoto==='deleted'?' The old photo was moved to the Google Drive bin.':` <b>The old photo was not deleted</b>: ${esc(j.oldPhoto||'the Google Apps Script needs updating (paste the new Code.gs and deploy a new version)')}.`));
     reloadSheet();
   }catch(err){addMsg('err','Not saved: '+esc(err.message)+'.')}
