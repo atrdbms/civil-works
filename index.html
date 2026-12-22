@@ -138,6 +138,7 @@ body[data-view=add] .filters,body[data-view=add] .kpiband,body[data-view=add] #s
 footer{padding:16px max(4vw,16px);font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
 @media print{.govstrip,nav.tabs,.filters,.toolbar,footer,.noprint{display:none!important}.view{display:none!important}.view.print{display:block!important}header{padding:10px;background:#fff;color:#000}.kpi{background:#eee}body{background:#fff;color:#000}th{position:static}}
 @media(max-width:600px){.govstrip .hm{display:none}.filters{position:static}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+.near{margin:8px 0}.near summary{cursor:pointer;font-weight:600;padding:8px 0}.near .duplist{margin-top:6px}
 </style>
 </head>
 <body>
@@ -585,12 +586,13 @@ async function fillPlace(lat,lng,how,pos,note){const seq=++photoSeq;
     :!f.row?`The map shows ${esc(f.map.beat)} beat, ${esc(f.map.section)} section, ${esc(f.map.range)} range, but that beat is not in the beat list. Please choose it yourself.`:'');
   const apply=()=>{if(pos){$('#aLat').value=la;$('#aLng').value=ln;autoPos=posNow();$('#aGpsInfo').textContent=''}
     if(names)setPlace(f.row,f.comp);else clearAutoBeat();
-    placeMsg(none?'err':'ok',`${at}${note?' '+note:''}<br>${none||`Filled in: <b>${names}</b>. Change anything that is wrong before you save.`}`);
+    placeMsg(none?'err':'ok',`${at}${note?' '+note:''}<br>${none||`Filled in: <b>${names}</b>. Change anything that is wrong before you save.`}${nearList(lat,lng)}`);
     dupAsk('fill')};
   const samePos=!pos||posNow()===','||posNow()===autoPos||(Math.abs($('#aLat').value-lat)<2e-5&&Math.abs($('#aLng').value-lng)<2e-5);
   const now=beatNow(),samePlace=!names||!$('#aBeat').value||now===autoBeat||now===[...f.row,f.comp].join('|');
   if(samePos&&samePlace)return apply();
-  placeMsg('info',`${at}${note?' '+note:''}<br>${none||`The map shows: <b>${names}</b>.`} The form already has other details, so nothing was changed. <button type="button" class="btn ghost sm" id="aUse">Use the new location</button>`);
+  const has=[HL.map(h=>$('#a'+h).value).filter(Boolean).map(esc).join(' › '),$('#aComp').value.trim()&&'Compartment '+esc($('#aComp').value.trim()),pos&&posNow()!==','&&esc(posNow().replace(',',', '))].filter(Boolean).join(' · ');
+  placeMsg('info',`${at}${note?' '+note:''}<br>${none||`The map shows: <b>${names}</b>.`}<br>The form has now: <b>${has}</b>. Nothing was changed.${nearList(lat,lng)}<button type="button" class="btn ghost sm" id="aUse">Use the new location</button>`);
   $('#aUse').onclick=apply}
 async function photoPlace(file){const seq=++photoSeq;placeMsg('info','Looking for the location and date in the photo… This can take up to a minute on some phones. You can keep filling in the form.');
   let r=null,why='';try{r=await PhotoLocation.read(file,AREA)}catch(e){why=e.message||String(e)}
@@ -644,16 +646,19 @@ $('#aGps').addEventListener('click',gpsNow);
 // ---- Duplicate location check: warn when a work already exists within ±0.00200° of latitude AND longitude ----
 const DUP_TOL=0.002;let dupOk='';
 function dupKey(){return $('#aLat').value.trim()+','+$('#aLng').value.trim()}
-function nearWorks(){const la=parseFloat($('#aLat').value),ln=parseFloat($('#aLng').value);if(!isFinite(la)||!isFinite(ln))return[];
+function nearWorks(la=parseFloat($('#aLat').value),ln=parseFloat($('#aLng').value)){if(!isFinite(la)||!isFinite(ln))return[];
   return ALL.filter(d=>d.id!==editId&&isFinite(d.latN)&&isFinite(d.lngN)&&Math.abs(d.latN-la)<=DUP_TOL+1e-9&&Math.abs(d.lngN-ln)<=DUP_TOL+1e-9)
     .map(d=>({d,m:Math.round(Math.hypot((d.latN-la)*111320,(d.lngN-ln)*111320*Math.cos(la*Math.PI/180)))})).sort((a,b)=>a.m-b.m)}
+const dupItem=({d,m},zoom)=>`<div class="dupitem">${d.thumb?`<img src="${esc(d.thumb)}" alt="Photo of ID ${esc(d.id)}" loading="lazy"${zoom?` data-big="${esc(d.big)}" data-cap="${esc(d.id+' · '+d.structure+' · '+d.location)}"`:''}>`:''}<div><b>ID ${esc(d.id)} · ${esc(d.structure)}</b><br>
+    ${[d.location&&esc(d.location),d.year&&'Year '+esc(d.year),d.scheme&&'Scheme: '+esc(d.scheme)].filter(Boolean).join(' · ')}<br>
+    ${[d.division,d.range,d.section,d.beat].filter(x=>x&&x!=='(blank)').map(esc).join(' › ')}${d.comp?' · Comp. '+esc(d.comp):''}<br>
+    Lat ${esc(d.lat)}, Long ${esc(d.lng)} · about ${m} m away</div></div>`;
+// The same works, listed inside the location message so they can be checked before the location is used
+function nearList(la,ln){const n=nearWorks(la,ln);return n.length?`<details class="near"><summary>${n.length} work${n.length>1?'s':''} already recorded near this place. Tap to check</summary><div class="duplist">${n.map(x=>dupItem(x,true)).join('')}</div></details>`:''}
 function dupAsk(mode){return new Promise(res=>{const n=nearWorks();if(!n.length||dupOk===dupKey())return res(true);
   const dlg=$('#dupDlg');
   $('#dupSub').textContent=`${n.length} existing work${n.length>1?'s are':' is'} within ±0.00200° of latitude ${$('#aLat').value.trim()}, longitude ${$('#aLng').value.trim()}. Check it is not the same work before adding a new record.`;
-  $('#dupList').innerHTML=n.map(({d,m})=>`<div class="dupitem">${d.thumb?`<img src="${esc(d.thumb)}" alt="Photo of ID ${esc(d.id)}" loading="lazy">`:''}<div><b>ID ${esc(d.id)} · ${esc(d.structure)}</b><br>
-    ${[d.location&&esc(d.location),d.year&&'Year '+esc(d.year),d.scheme&&'Scheme: '+esc(d.scheme)].filter(Boolean).join(' · ')}<br>
-    ${[d.division,d.range,d.section,d.beat].filter(x=>x&&x!=='(blank)').map(esc).join(' › ')}${d.comp?' · Comp. '+esc(d.comp):''}<br>
-    Lat ${esc(d.lat)}, Long ${esc(d.lng)} · about ${m} m away</div></div>`).join('');
+  $('#dupList').innerHTML=n.map(x=>dupItem(x)).join('');
   $('#dupYes').textContent=mode==='save'?'Save anyway':'Continue';$('#dupNo').textContent=mode==='save'?'Don\'t save':'Clear coordinates';
   const done=ok=>{dlg.close();$('#dupYes').onclick=$('#dupNo').onclick=dlg.oncancel=null;if(ok)dupOk=dupKey();else if(mode!=='save'){$('#aLat').value=$('#aLng').value='';$('#aGpsInfo').textContent='';placeReset()}res(ok)};
   $('#dupYes').onclick=()=>done(true);$('#dupNo').onclick=()=>done(false);dlg.oncancel=e=>{e.preventDefault();done(false)};
