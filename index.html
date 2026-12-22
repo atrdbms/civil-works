@@ -126,10 +126,10 @@ body[data-view=add] .filters,body[data-view=add] .kpiband,body[data-view=add] #s
 .msg.ok{background:#e3f4e8;color:#14532d;border:1px solid #9fd3ae}
 .msg.err{background:#fdecea;color:#8a1c12;border:1px solid #f1b0a8}
 .msg.info{background:#fff6e0;color:#6b4a00;border:1px solid #f0d28a}
-#dupDlg,#oldDlg{border:0;border-top:4px solid var(--tiger);border-radius:10px;padding:18px;max-width:min(640px,94vw);width:100%;background:var(--card);color:var(--ink);box-shadow:0 10px 40px #0006}
-#dupDlg::backdrop,#oldDlg::backdrop{background:#000a}
-#dupDlg h3,#oldDlg h3{font-size:20px;margin-bottom:6px}
-#dupDlg p,#oldDlg p{margin:0 0 10px;font-size:15px;color:var(--mute)}
+#dupDlg,#oldDlg,#clrDlg{border:0;border-top:4px solid var(--tiger);border-radius:10px;padding:18px;max-width:min(640px,94vw);width:100%;background:var(--card);color:var(--ink);box-shadow:0 10px 40px #0006}
+#dupDlg::backdrop,#oldDlg::backdrop,#clrDlg::backdrop{background:#000a}
+#dupDlg h3,#oldDlg h3,#clrDlg h3{font-size:20px;margin-bottom:6px}
+#dupDlg p,#oldDlg p,#clrDlg p{margin:0 0 10px;font-size:15px;color:var(--mute)}
 .duplist{display:grid;gap:10px;max-height:55vh;overflow:auto;margin-bottom:14px}
 .dupitem{display:flex;gap:12px;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:14px;line-height:1.45}
 .dupitem img{width:84px;height:84px;object-fit:cover;border-radius:6px;flex:none}
@@ -182,6 +182,7 @@ footer{padding:16px max(4vw,16px);font-size:13px;color:var(--mute);border-top:1p
       <input type="file" id="aCamIn" class="vh" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true">
       <input type="file" id="aGalIn" class="vh" accept="image/*" tabindex="-1" aria-hidden="true">
       <img id="pPrev" alt="Selected photo preview">
+      <button type="button" class="btn ghost" id="aClrTop" hidden>Cancel</button>
      </div>
      <div class="kmlinfo" style="margin-top:6px">If the photo has its latitude and longitude, in the file or printed on the picture, the range, section, beat and compartment are filled in for you. Its date fills in the photo date and year.</div>
      <div id="aPlace" role="status"></div><div id="aWhen" role="status"></div></div>
@@ -208,7 +209,7 @@ footer{padding:16px max(4vw,16px);font-size:13px;color:var(--mute);border-top:1p
     <label><span>Entry PIN <span class="req">*</span></span><input id="aPin" class="pin" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
     <label style="align-self:end;font-weight:400;display:flex;gap:8px;align-items:center"><input type="checkbox" id="aRem" style="min-height:auto;width:20px;height:20px"> Remember PIN on this device</label>
    </div>
-   <button type="submit" class="btn" id="aSave">Save record</button>
+   <button type="submit" class="btn" id="aSave">Save record</button> <button type="button" class="btn ghost" id="aClr">Cancel and clear</button>
    <div id="aMsg"></div>
   </form>
  </section>
@@ -262,6 +263,8 @@ footer{padding:16px max(4vw,16px);font-size:13px;color:var(--mute);border-top:1p
 <dialog id="oldDlg" aria-labelledby="oldTitle"><h3 id="oldTitle">What should happen to the old photo?</h3>
 <img id="oldImg" alt="Old photo of this work" style="max-width:100%;max-height:200px;border-radius:4px;margin-bottom:10px"><p>The new photo replaces it on this record. A deleted photo stays in the Google Drive bin for 30 days, then it is gone for good.</p>
 <div class="dupbtns"><button type="button" class="btn ghost" id="oldX">Cancel</button><button type="button" class="btn ghost" id="oldDel">Delete old photo</button><button type="button" class="btn" id="oldKeep">Keep old photo</button></div></dialog>
+<dialog id="clrDlg" aria-labelledby="clrTitle"><h3 id="clrTitle">Clear this record?</h3><p>The photo and all details in the form will be removed. Nothing is saved to the register. Your PIN stays.</p>
+<div class="dupbtns"><button type="button" class="btn ghost" id="clrNo">Keep filling in</button><button type="button" class="btn" id="clrYes">Clear the form</button></div></dialog>
 <div id="lb" role="dialog" aria-label="Photo"><div><img id="lbImg" alt=""><p id="lbCap"></p></div></div>
 
 <script src="assets/leaflet/leaflet.js"></script>
@@ -648,10 +651,11 @@ async function takePhoto(e){const f=e.target.files[0];e.target.value='';if(!f)re
     $('#pPrev').src=photoData;$('#pPrev').style.display='block'}catch(err){addMsg('err','Could not read that photo: '+err.message);return}
   photoPlace(f)}
 $('#aCamIn').addEventListener('change',takePhoto);$('#aGalIn').addEventListener('change',takePhoto);
-function gpsNow(){if(!navigator.geolocation){$('#aGpsInfo').textContent='Location is not available on this device.';return}
+let formNo=0;
+function gpsNow(){const no=formNo;if(!navigator.geolocation){$('#aGpsInfo').textContent='Location is not available on this device.';return}
   $('#aGpsInfo').textContent='Getting location…';
-  navigator.geolocation.getCurrentPosition(p=>{$('#aGpsInfo').textContent='';fillPlace(p.coords.latitude,p.coords.longitude,'Location of this device, accuracy about '+Math.round(p.coords.accuracy)+' m',true)},
-    err=>{$('#aGpsInfo').textContent='Could not get location: '+err.message+'. Allow location access, or type the coordinates.'},{enableHighAccuracy:true,timeout:20000,maximumAge:0})}
+  navigator.geolocation.getCurrentPosition(p=>{if(no!==formNo)return;$('#aGpsInfo').textContent='';fillPlace(p.coords.latitude,p.coords.longitude,'Location of this device, accuracy about '+Math.round(p.coords.accuracy)+' m',true)},
+    err=>{if(no!==formNo)return;$('#aGpsInfo').textContent='Could not get location: '+err.message+'. Allow location access, or type the coordinates.'},{enableHighAccuracy:true,timeout:20000,maximumAge:0})}
 $('#aGps').addEventListener('click',gpsNow);
 // ---- Duplicate location check: warn when a work already exists within ±0.00200° of latitude AND longitude ----
 const DUP_TOL=0.002;let dupOk='';
@@ -711,7 +715,7 @@ let editId='';
 function setSel(id,val){const sel=$('#'+id);val=String(val||'');if(!val){sel.value='';return}
   if(![...sel.options].some(o=>o.value===val)){const o=document.createElement('option');o.textContent=val;sel.appendChild(o)}
   sel.disabled=false;sel.value=val}
-function clearForm(){kmlData=kmlName='';photoData='';$('#aKmlInfo').textContent=$('#aKmlCur').textContent='';$('#aKmlClr').hidden=true;
+function clearForm(){formNo++;kmlData=kmlName='';photoData='';$('#aKmlInfo').textContent=$('#aKmlCur').textContent='';$('#aKmlClr').hidden=true;
   ['aComp','aLocation','aLat','aLng','aStructureOther','aSchemeOther'].forEach(i=>$('#'+i).value='');$('#aStructureOther').hidden=$('#aSchemeOther').hidden=true;
   $('#pPrev').style.display='none';$('#aGpsInfo').textContent='';$('#aMsg').innerHTML='';dupOk='';placeReset();dateReset()}
 let backY=0;
@@ -727,16 +731,27 @@ function startEdit(id){const d=ALL.find(x=>x.id===id);if(!d)return;
   $('#aKmlCur').textContent=d.kml?'This work already has a KML file. Choose a new one only to replace it.':'';
   $('#aTitle').textContent='Edit work ID '+id;$('#aSub').textContent='Change any details and press Save changes. The row for this ID in the Google Sheet is updated.';
   $('#editInfo').innerHTML=`Editing <b>ID ${esc(id)}</b> · ${esc(d.structure)} · ${esc(d.location)}`;$('#editBar').hidden=false;
-  $('#aPhotoReq').hidden=true;$('#aPhotoKeep').hidden=false;$('#aSave').textContent='Save changes';
+  $('#aPhotoReq').hidden=true;$('#aPhotoKeep').hidden=false;$('#aSave').textContent='Save changes';$('#aClr').textContent='Cancel editing';
   show('add');window.scrollTo(0,0)}
 function endEdit(){editId='';clearForm();$('#editBar').hidden=true;$('#curPhoto').hidden=true;
   $('#aTitle').textContent='Add a civil work record';$('#aSub').textContent='The record is saved straight into the Google Sheet. The photo goes into the works photo folder in Google Drive.';
-  $('#aPhotoReq').hidden=false;$('#aPhotoKeep').hidden=true;$('#aSave').textContent='Save record';fillHier(0)}
+  $('#aPhotoReq').hidden=false;$('#aPhotoKeep').hidden=true;$('#aSave').textContent='Save record';$('#aClr').textContent='Cancel and clear';fillHier(0)}
 // A replaced photo: ask what to do with the old one. Resolves to 'delete', 'keep' or '' (cancel)
 function askOldPhoto(d){return new Promise(res=>{const dlg=$('#oldDlg');$('#oldImg').src=d.thumb;$('#oldImg').hidden=!d.thumb;
   if(!dlg.showModal)return res(confirm('Delete the old photo of this work? OK = delete it, Cancel = keep it.')?'delete':'keep');
   const done=x=>{dlg.close();res(x)};$('#oldKeep').onclick=()=>done('keep');$('#oldDel').onclick=()=>done('delete');$('#oldX').onclick=()=>done('');
   dlg.oncancel=e=>{e.preventDefault();done('')};dlg.showModal()})}
+// Cancel a new record: empty the form (the PIN stays). While editing, the same button cancels the edit
+function emptyForm(){clearForm();[...HL,'Structure','Scheme'].forEach(h=>$('#a'+h).value='');fillHier(0);setSel('aYear',yearOf(today()));window.scrollTo(0,0)}
+function askClear(){if(editId)return $('#editCancel').click();
+  const typed=photoData||kmlData||['aComp','aLocation','aLat','aLng','aStructure','aScheme',...HL.map(h=>'a'+h)].some(i=>$('#'+i).value.trim())||dateByHand||yearByHand;
+  if(!typed)return emptyForm();
+  const dlg=$('#clrDlg');if(!dlg.showModal){if(confirm('Clear this record? Nothing is saved.'))emptyForm();return}
+  $('#clrNo').onclick=()=>dlg.close();$('#clrYes').onclick=()=>{dlg.close();emptyForm()};dlg.showModal()}
+$('#aClr').addEventListener('click',askClear);$('#aClrTop').addEventListener('click',askClear);
+// The button beside the photo shows once a photo is chosen; both are off while a record is being saved
+new MutationObserver(()=>{$('#aClrTop').hidden=$('#pPrev').style.display!=='block'}).observe($('#pPrev'),{attributes:true,attributeFilter:['style']});
+new MutationObserver(()=>{$('#aClr').disabled=$('#aClrTop').disabled=$('#aSave').disabled}).observe($('#aSave'),{attributes:true,attributeFilter:['disabled']});
 $('#editCancel').addEventListener('click',()=>{endEdit();show('works');window.scrollTo(0,backY)});
 // After an edit is saved: back to Works & photos, with the saved work marked and in view
 function worksMsg(h){const m=$('#wMsg');m.hidden=!h;m.innerHTML=h?`<div class="msg ok"><div>${h}</div><button type="button" class="btn ghost sm" id="wMsgX">Close</button></div>`:'';
