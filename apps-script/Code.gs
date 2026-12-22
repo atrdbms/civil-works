@@ -21,7 +21,7 @@ function setPin() {
 }
 
 function doGet() {
-  return out({ ok: true, service: 'ATR civil works add-record', update: true });
+  return out({ ok: true, service: 'ATR civil works add-record', update: true, deleteOldPhoto: true });
 }
 
 function doPost(e) {
