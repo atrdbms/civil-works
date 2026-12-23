@@ -15,7 +15,9 @@ const head = Array.from(ws.getRow(1).values, v => String(v ?? '').toLowerCase().
 const ix = n => head.findIndex(h => h.startsWith(n));
 const [d, r, s, b] = ['division', 'range', 'section', 'beat'].map(ix);
 if ([d, r, s, b].some(i => i < 0)) throw new Error('columns not found: ' + head.join(','));
-const txt = c => { const v = c?.value; return String(v && typeof v === 'object' ? (v.result ?? v.text ?? '') : (v ?? '')).trim(); };
+const txt = c => { const v = c?.value; return String(v && typeof v === 'object' ? (v.result ?? v.text ?? '') : (v ?? '')).trim()
+  // The master list has a few slips, e.g. "Amrabad ( E)" and "tunikimanpenta (N)"
+  .replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').replace(/^[a-z]/, x => x.toUpperCase()); };
 const set = new Set();
 ws.eachRow((row, n) => { if (n === 1) return; const t = [d, r, s, b].map(i => txt(row.getCell(i))); if (t[0] && t[3] && !EXCLUDE.includes(t[0].toLowerCase())) set.add(JSON.stringify(t)); });
 const rows = [...set].map(x => JSON.parse(x)).sort((a, b2) => a.join('|').localeCompare(b2.join('|')));

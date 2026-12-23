@@ -127,11 +127,11 @@
 			</Polygon>
 		</Placemark>
 		<Placemark>
-			<name>Kakunithanda</name>
+			<name>Kakunutithanda</name>
 			<styleUrl>#falseColor</styleUrl>
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
-					<SimpleData name="BEAT">Kakunithanda</SimpleData>
+					<SimpleData name="BEAT">Kakunutithanda</SimpleData>
 					<SimpleData name="RANGE">Devarakonda</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
@@ -271,11 +271,11 @@
 			</Polygon>
 		</Placemark>
 		<Placemark>
-			<name>Kasarajupally</name>
+			<name>Kasarajupalli</name>
 			<styleUrl>#falseColor</styleUrl>
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
-					<SimpleData name="BEAT">Kasarajupally</SimpleData>
+					<SimpleData name="BEAT">Kasarajupalli</SimpleData>
 					<SimpleData name="RANGE">Devarakonda</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
@@ -295,11 +295,11 @@
 			</Polygon>
 		</Placemark>
 		<Placemark>
-			<name>Nallachelumula</name>
+			<name>Nallachelamala</name>
 			<styleUrl>#falseColor</styleUrl>
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
-					<SimpleData name="BEAT">Nallachelumula</SimpleData>
+					<SimpleData name="BEAT">Nallachelamala</SimpleData>
 					<SimpleData name="RANGE">Devarakonda</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
@@ -343,16 +343,16 @@
 			</Polygon>
 		</Placemark>
 		<Placemark>
-			<name>Chenchu Colony</name>
+			<name>Chenchucolony</name>
 			<styleUrl>#falseColor</styleUrl>
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
-					<SimpleData name="BEAT">Chenchu Colony</SimpleData>
-					<SimpleData name="RANGE">Kambala pally</SimpleData>
+					<SimpleData name="BEAT">Chenchucolony</SimpleData>
+					<SimpleData name="RANGE">Kambalapally</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
-					<SimpleData name="SECTION">Kambala pally</SimpleData>
+					<SimpleData name="SECTION">Kambalapally</SimpleData>
 					<SimpleData name="AREA_HA_BE">0</SimpleData>
 				</SchemaData>
 			</ExtendedData>
@@ -367,16 +367,16 @@
 			</Polygon>
 		</Placemark>
 		<Placemark>
-			<name>Circle thanda</name>
+			<name>Circlethanda</name>
 			<styleUrl>#falseColor</styleUrl>
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
-					<SimpleData name="BEAT">Circle thanda</SimpleData>
-					<SimpleData name="RANGE">Kambala pally</SimpleData>
+					<SimpleData name="BEAT">Circlethanda</SimpleData>
+					<SimpleData name="RANGE">Kambalapally</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
-					<SimpleData name="SECTION">Kambala pally</SimpleData>
+					<SimpleData name="SECTION">Kambalapally</SimpleData>
 					<SimpleData name="AREA_HA_BE">0</SimpleData>
 				</SchemaData>
 			</ExtendedData>
@@ -391,16 +391,16 @@
 			</Polygon>
 		</Placemark>
 		<Placemark>
-			<name>Gangadevigutta</name>
+			<name>Gangadevi</name>
 			<styleUrl>#falseColor</styleUrl>
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
-					<SimpleData name="BEAT">Gangadevigutta</SimpleData>
-					<SimpleData name="RANGE">Kambala pally</SimpleData>
+					<SimpleData name="BEAT">Gangadevi</SimpleData>
+					<SimpleData name="RANGE">Kambalapally</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
-					<SimpleData name="SECTION">Kambala pally</SimpleData>
+					<SimpleData name="SECTION">Kambalapally</SimpleData>
 					<SimpleData name="AREA_HA_BE">0</SimpleData>
 				</SchemaData>
 			</ExtendedData>
@@ -420,11 +420,11 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Guvalagutta</SimpleData>
-					<SimpleData name="RANGE">Kambala pally</SimpleData>
+					<SimpleData name="RANGE">Kambalapally</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
-					<SimpleData name="SECTION">Kambala pally</SimpleData>
+					<SimpleData name="SECTION">Kambalapally</SimpleData>
 					<SimpleData name="AREA_HA_BE">0</SimpleData>
 				</SchemaData>
 			</ExtendedData>
@@ -439,16 +439,16 @@
 			</Polygon>
 		</Placemark>
 		<Placemark>
-			<name>Kambala pally</name>
+			<name>Kambalapally</name>
 			<styleUrl>#falseColor</styleUrl>
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
-					<SimpleData name="BEAT">Kambala pally</SimpleData>
-					<SimpleData name="RANGE">Kambala pally</SimpleData>
+					<SimpleData name="BEAT">Kambalapally</SimpleData>
+					<SimpleData name="RANGE">Kambalapally</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
-					<SimpleData name="SECTION">Kambala pally</SimpleData>
+					<SimpleData name="SECTION">Kambalapally</SimpleData>
 					<SimpleData name="AREA_HA_BE">0</SimpleData>
 				</SchemaData>
 			</ExtendedData>
@@ -463,16 +463,16 @@
 			</Polygon>
 		</Placemark>
 		<Placemark>
-			<name>Ramaterdhampaya</name>
+			<name>Ramateerdham</name>
 			<styleUrl>#falseColor</styleUrl>
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
-					<SimpleData name="BEAT">Ramaterdhampaya</SimpleData>
-					<SimpleData name="RANGE">Kambala pally</SimpleData>
+					<SimpleData name="BEAT">Ramateerdham</SimpleData>
+					<SimpleData name="RANGE">Kambalapally</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
-					<SimpleData name="SECTION">Kambala pally</SimpleData>
+					<SimpleData name="SECTION">Kambalapally</SimpleData>
 					<SimpleData name="AREA_HA_BE">0</SimpleData>
 				</SchemaData>
 			</ExtendedData>
@@ -492,11 +492,11 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Somarapaya</SimpleData>
-					<SimpleData name="RANGE">Kambala pally</SimpleData>
+					<SimpleData name="RANGE">Kambalapally</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
-					<SimpleData name="SECTION">Kambala pally</SimpleData>
+					<SimpleData name="SECTION">Kambalapally</SimpleData>
 					<SimpleData name="AREA_HA_BE">0</SimpleData>
 				</SchemaData>
 			</ExtendedData>
@@ -511,12 +511,12 @@
 			</Polygon>
 		</Placemark>
 		<Placemark>
-			<name>Bhudevipaya</name>
+			<name>Budevipaya</name>
 			<styleUrl>#falseColor</styleUrl>
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
-					<SimpleData name="BEAT">Bhudevipaya</SimpleData>
-					<SimpleData name="RANGE">Kambala pally</SimpleData>
+					<SimpleData name="BEAT">Budevipaya</SimpleData>
+					<SimpleData name="RANGE">Kambalapally</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
@@ -540,7 +540,7 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Janagundam</SimpleData>
-					<SimpleData name="RANGE">Kambala pally</SimpleData>
+					<SimpleData name="RANGE">Kambalapally</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
@@ -564,7 +564,7 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Javukupenta</SimpleData>
-					<SimpleData name="RANGE">Kambala pally</SimpleData>
+					<SimpleData name="RANGE">Kambalapally</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
@@ -588,7 +588,7 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Pogilla</SimpleData>
-					<SimpleData name="RANGE">Kambala pally</SimpleData>
+					<SimpleData name="RANGE">Kambalapally</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
@@ -612,7 +612,7 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Chenchalagunta</SimpleData>
-					<SimpleData name="RANGE">Kambala pally</SimpleData>
+					<SimpleData name="RANGE">Kambalapally</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
@@ -631,12 +631,12 @@
 			</Polygon>
 		</Placemark>
 		<Placemark>
-			<name>Dubba thanda</name>
+			<name>Dubbathanda</name>
 			<styleUrl>#falseColor</styleUrl>
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
-					<SimpleData name="BEAT">Dubba thanda</SimpleData>
-					<SimpleData name="RANGE">Kambala pally</SimpleData>
+					<SimpleData name="BEAT">Dubbathanda</SimpleData>
+					<SimpleData name="RANGE">Kambalapally</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
@@ -660,7 +660,7 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Guvvalagutta</SimpleData>
-					<SimpleData name="RANGE">Kambala pally</SimpleData>
+					<SimpleData name="RANGE">Kambalapally</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
@@ -679,12 +679,12 @@
 			</Polygon>
 		</Placemark>
 		<Placemark>
-			<name>Mallannagattu</name>
+			<name>Mallanagattu</name>
 			<styleUrl>#falseColor</styleUrl>
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
-					<SimpleData name="BEAT">Mallannagattu</SimpleData>
-					<SimpleData name="RANGE">Kambala pally</SimpleData>
+					<SimpleData name="BEAT">Mallanagattu</SimpleData>
+					<SimpleData name="RANGE">Kambalapally</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
@@ -708,7 +708,7 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Rekularam</SimpleData>
-					<SimpleData name="RANGE">Kambala pally</SimpleData>
+					<SimpleData name="RANGE">Kambalapally</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
@@ -732,7 +732,7 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Yelleshwaram</SimpleData>
-					<SimpleData name="RANGE">Kambala pally</SimpleData>
+					<SimpleData name="RANGE">Kambalapally</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
@@ -756,11 +756,11 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Chintalapalem</SimpleData>
-					<SimpleData name="RANGE">Nagarjuna sagar</SimpleData>
+					<SimpleData name="RANGE">Nagarjunasagar</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
-					<SimpleData name="SECTION">Nagarjuna sagar</SimpleData>
+					<SimpleData name="SECTION">Nagarjunasagar</SimpleData>
 					<SimpleData name="AREA_HA_BE">0</SimpleData>
 				</SchemaData>
 			</ExtendedData>
@@ -780,11 +780,11 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Nagarjunasagar</SimpleData>
-					<SimpleData name="RANGE">Nagarjuna sagar</SimpleData>
+					<SimpleData name="RANGE">Nagarjunasagar</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
-					<SimpleData name="SECTION">Nagarjuna sagar</SimpleData>
+					<SimpleData name="SECTION">Nagarjunasagar</SimpleData>
 					<SimpleData name="AREA_HA_BE">0</SimpleData>
 				</SchemaData>
 			</ExtendedData>
@@ -804,11 +804,11 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Nellikal</SimpleData>
-					<SimpleData name="RANGE">Nagarjuna sagar</SimpleData>
+					<SimpleData name="RANGE">Nagarjunasagar</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
-					<SimpleData name="SECTION">Nagarjuna sagar</SimpleData>
+					<SimpleData name="SECTION">Nagarjunasagar</SimpleData>
 					<SimpleData name="AREA_HA_BE">0</SimpleData>
 				</SchemaData>
 			</ExtendedData>
@@ -828,11 +828,11 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Rangundla</SimpleData>
-					<SimpleData name="RANGE">Nagarjuna sagar</SimpleData>
+					<SimpleData name="RANGE">Nagarjunasagar</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
-					<SimpleData name="SECTION">Nagarjuna sagar</SimpleData>
+					<SimpleData name="SECTION">Nagarjunasagar</SimpleData>
 					<SimpleData name="AREA_HA_BE">0</SimpleData>
 				</SchemaData>
 			</ExtendedData>
@@ -852,7 +852,7 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Nambapur</SimpleData>
-					<SimpleData name="RANGE">Nagarjuna sagar</SimpleData>
+					<SimpleData name="RANGE">Nagarjunasagar</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
@@ -876,7 +876,7 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Peddagattu</SimpleData>
-					<SimpleData name="RANGE">Nagarjuna sagar</SimpleData>
+					<SimpleData name="RANGE">Nagarjunasagar</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
@@ -900,7 +900,7 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Utlapally</SimpleData>
-					<SimpleData name="RANGE">Nagarjuna sagar</SimpleData>
+					<SimpleData name="RANGE">Nagarjunasagar</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
@@ -924,7 +924,7 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Godumadaka</SimpleData>
-					<SimpleData name="RANGE">Nagarjuna sagar</SimpleData>
+					<SimpleData name="RANGE">Nagarjunasagar</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
@@ -943,12 +943,12 @@
 			</Polygon>
 		</Placemark>
 		<Placemark>
-			<name>Thukinuthala</name>
+			<name>Tunikinuthala</name>
 			<styleUrl>#falseColor</styleUrl>
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
-					<SimpleData name="BEAT">Thukinuthala</SimpleData>
-					<SimpleData name="RANGE">Nagarjuna sagar</SimpleData>
+					<SimpleData name="BEAT">Tunikinuthala</SimpleData>
+					<SimpleData name="RANGE">Nagarjunasagar</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
@@ -972,7 +972,7 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Yellapur</SimpleData>
-					<SimpleData name="RANGE">Nagarjuna sagar</SimpleData>
+					<SimpleData name="RANGE">Nagarjunasagar</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
@@ -996,7 +996,7 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Budidagattu</SimpleData>
-					<SimpleData name="RANGE">Nagarjuna sagar</SimpleData>
+					<SimpleData name="RANGE">Nagarjunasagar</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
@@ -1020,7 +1020,7 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Waddipatla</SimpleData>
-					<SimpleData name="RANGE">Nagarjuna sagar</SimpleData>
+					<SimpleData name="RANGE">Nagarjunasagar</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
@@ -1039,11 +1039,11 @@
 			</Polygon>
 		</Placemark>
 		<Placemark>
-			<name>Amrabad ( E)</name>
+			<name>Amrabad (E)</name>
 			<styleUrl>#falseColor</styleUrl>
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
-					<SimpleData name="BEAT">Amrabad ( E)</SimpleData>
+					<SimpleData name="BEAT">Amrabad (E)</SimpleData>
 					<SimpleData name="RANGE">Amrabad</SimpleData>
 					<SimpleData name="DIVISION">Amrabad</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
@@ -3151,11 +3151,11 @@
 			</Polygon>
 		</Placemark>
 		<Placemark>
-			<name>Kakiramma penta (w)</name>
+			<name>Kakiramma penta (W)</name>
 			<styleUrl>#falseColor</styleUrl>
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
-					<SimpleData name="BEAT">Kakiramma penta (w)</SimpleData>
+					<SimpleData name="BEAT">Kakiramma penta (W)</SimpleData>
 					<SimpleData name="RANGE">Maddimadugu</SimpleData>
 					<SimpleData name="DIVISION">Amrabad</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
@@ -4471,11 +4471,11 @@
 			</Polygon>
 		</Placemark>
 		<Placemark>
-			<name>Ghanpur ( E)</name>
+			<name>Ghanpur (E)</name>
 			<styleUrl>#falseColor</styleUrl>
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
-					<SimpleData name="BEAT">Ghanpur ( E)</SimpleData>
+					<SimpleData name="BEAT">Ghanpur (E)</SimpleData>
 					<SimpleData name="RANGE">Achampet</SimpleData>
 					<SimpleData name="DIVISION">Achampet</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
@@ -5335,11 +5335,11 @@
 			</Polygon>
 		</Placemark>
 		<Placemark>
-			<name>Chinapally S-I</name>
+			<name>Chintapally S-I</name>
 			<styleUrl>#falseColor</styleUrl>
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
-					<SimpleData name="BEAT">Chinapally S-I</SimpleData>
+					<SimpleData name="BEAT">Chintapally S-I</SimpleData>
 					<SimpleData name="RANGE">Kollapur</SimpleData>
 					<SimpleData name="DIVISION">Achampet</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
@@ -6127,11 +6127,11 @@
 			</Polygon>
 		</Placemark>
 		<Placemark>
-			<name>Cherkuru</name>
+			<name>Cherkur</name>
 			<styleUrl>#falseColor</styleUrl>
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
-					<SimpleData name="BEAT">Cherkuru</SimpleData>
+					<SimpleData name="BEAT">Cherkur</SimpleData>
 					<SimpleData name="RANGE">Nagarkurnool</SimpleData>
 					<SimpleData name="DIVISION">Achampet</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
