@@ -2539,11 +2539,11 @@
 					<SimpleData name="PERIMETER">0</SimpleData>
 					<SimpleData name="ID">0</SimpleData>
 					<SimpleData name="BEAT">Ramateerdham</SimpleData>
-					<SimpleData name="RANGE">Kambalapally</SimpleData>
+					<SimpleData name="RANGE">Devarakonda</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE"></SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
-					<SimpleData name="SECTION">Kambalapally</SimpleData>
+					<SimpleData name="SECTION">Chitriyala</SimpleData>
 					<SimpleData name="AREA_HA_BE">0</SimpleData>
 					<SimpleData name="REMARKS"></SimpleData>
 					<SimpleData name="Latitude">16.466</SimpleData>
@@ -2859,11 +2859,11 @@
 					<SimpleData name="PERIMETER">0</SimpleData>
 					<SimpleData name="ID">0</SimpleData>
 					<SimpleData name="BEAT">Ramateerdham</SimpleData>
-					<SimpleData name="RANGE">Kambalapally</SimpleData>
+					<SimpleData name="RANGE">Devarakonda</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE"></SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
-					<SimpleData name="SECTION">Kambalapally</SimpleData>
+					<SimpleData name="SECTION">Chitriyala</SimpleData>
 					<SimpleData name="AREA_HA_BE">0</SimpleData>
 					<SimpleData name="REMARKS"></SimpleData>
 					<SimpleData name="Latitude">16.4497</SimpleData>
@@ -20381,7 +20381,7 @@
 					<SimpleData name="PERIMETER">4714.1</SimpleData>
 					<SimpleData name="ID">210</SimpleData>
 					<SimpleData name="BEAT">Madhavaraopally</SimpleData>
-					<SimpleData name="RANGE">Lingal</SimpleData>
+					<SimpleData name="RANGE">Nagarkurnool</SimpleData>
 					<SimpleData name="DIVISION">Achampet</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT">Nagarkurnool</SimpleData>
@@ -20413,7 +20413,7 @@
 					<SimpleData name="PERIMETER">6049.71</SimpleData>
 					<SimpleData name="ID">211</SimpleData>
 					<SimpleData name="BEAT">Madhavaraopally</SimpleData>
-					<SimpleData name="RANGE">Lingal</SimpleData>
+					<SimpleData name="RANGE">Nagarkurnool</SimpleData>
 					<SimpleData name="DIVISION">Achampet</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT">Nagarkurnool</SimpleData>
@@ -20445,7 +20445,7 @@
 					<SimpleData name="PERIMETER">3319.47</SimpleData>
 					<SimpleData name="ID">212</SimpleData>
 					<SimpleData name="BEAT">Madhavaraopally</SimpleData>
-					<SimpleData name="RANGE">Lingal</SimpleData>
+					<SimpleData name="RANGE">Nagarkurnool</SimpleData>
 					<SimpleData name="DIVISION">Achampet</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT">Nagarkurnool</SimpleData>
