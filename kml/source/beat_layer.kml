@@ -468,11 +468,11 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Ramateerdham</SimpleData>
-					<SimpleData name="RANGE">Kambalapally</SimpleData>
+					<SimpleData name="RANGE">Devarakonda</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT"></SimpleData>
-					<SimpleData name="SECTION">Kambalapally</SimpleData>
+					<SimpleData name="SECTION">Chitriyala</SimpleData>
 					<SimpleData name="AREA_HA_BE">0</SimpleData>
 				</SchemaData>
 			</ExtendedData>
@@ -5988,7 +5988,7 @@
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
 					<SimpleData name="BEAT">Madhavaraopally</SimpleData>
-					<SimpleData name="RANGE">Lingal</SimpleData>
+					<SimpleData name="RANGE">Nagarkurnool</SimpleData>
 					<SimpleData name="DIVISION">Achampet</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
 					<SimpleData name="DISTRICT">Nagarkurnool</SimpleData>
