@@ -324,7 +324,7 @@ window.__onSheet=resp=>{
     const rows=t.rows.map(r=>t.cols.map((c,i)=>{const x=r.c&&r.c[i];if(!x||x.v==null)return '';
       if(typeof x.v==='number')return String(x.v);if(typeof x.v==='string'&&x.v.startsWith('Date('))return x.f||x.v;return String(x.v)}));
     if(!head.some(h=>norm(h)==='idno'))throw new Error('Header row not recognised');
-    start(fromRows([head,...rows]),'Live data from Google Sheet');
+    start(fromRows([head,...rows]),'Live data from Google Sheet',sheetSaved());
   }catch(e){start(fromRows(SNAP),'Could not read the live sheet ('+e.message+'). Showing the saved snapshot of 22 Nov 2026.')}
 };
 const sc=document.createElement('script');
@@ -336,12 +336,14 @@ setTimeout(()=>{if(!started)start(fromRows(SNAP),'Google Sheets did not answer i
 
 // KML shapes from the sheet's KMLfile column, converted to GeoJSON by the GitHub Action (scripts/build-kml.mjs)
 fetch('kml/works.geojson?t='+Date.now()).then(r=>r.ok?r.json():null).then(g=>{if(g&&g.features){KG=g;if(started)renderMap(rowsFor())}}).catch(()=>{});
-function start(data,msg){
+// In the ATR-DBMS app: says so when the records are the copy saved on the phone, not a fresh answer from the sheet
+const sheetSaved=()=>window.ATR_SAVED?ATR_SAVED(sc.src):'';
+function start(data,msg,saved){
   if(started){if(!window.__reloading||!msg.startsWith('Live'))return;window.__reloading=false;ALL=data;
     [...new Set(ALL.map(d=>d.structure))].sort().forEach((s,i)=>{if(!colorOf[s])colorOf[s]=PAL[Object.keys(colorOf).length%PAL.length]});
-    $('#status').textContent=msg+' · '+ALL.length+' works';fillAddLists();render();return}
+    $('#status').textContent=(saved||msg)+' · '+ALL.length+' works';fillAddLists();render();return}
   started=true;live=msg.startsWith('Live');ALL=data;
-  $('#status').textContent=msg+' · '+ALL.length+' works';
+  $('#status').textContent=(saved||msg)+' · '+ALL.length+' works';
   $('#loaded').textContent='Loaded '+new Date().toLocaleString('en-IN')+'.';
   [...new Set(ALL.map(d=>d.structure))].sort().forEach((s,i)=>colorOf[s]=PAL[i%PAL.length]);
   try{const s=JSON.parse(localStorage.getItem('atrF')||'{}');F=s.F||{};q=s.q||''}catch(e){}
@@ -706,7 +708,7 @@ $('#addForm').addEventListener('submit',async e=>{e.preventDefault();
     // older script versions required a location: retry once with a dash
     if(!j.ok&&/missing location/i.test(j.error||'')&&!body.location){body.location='-';j=await (await fetch(ADD_URL,{method:'POST',body:JSON.stringify(body)})).json()}
     if(!j.ok)throw new Error(j.error||'not saved');
-    addMsg('ok',`Saved as ID <b>${esc(j.id)}</b>. It now shows in the dashboard, map and reports.`+(body.date&&body.date!==today()&&!j.queued&&j.date!==body.date?' <b>The photo date was saved as today</b>: the Google script needs updating (see Code.gs).':'')+(kmlData?(j.kml?' The KML shape appears on the map within about 15 minutes.':' <b>The KML file was not saved</b>: the Google script needs updating (see Code.gs).'):''));
+    addMsg('ok',(j.queued?'<b>No internet: this record is kept on this phone.</b> It is sent to the Google Sheet by itself when the internet is back, and shows in the lists after that.':`Saved as ID <b>${esc(j.id)}</b>. It now shows in the dashboard, map and reports.`)+(body.date&&body.date!==today()&&!j.queued&&j.date!==body.date?' <b>The photo date was saved as today</b>: the Google script needs updating (see Code.gs).':'')+(kmlData&&!j.queued?(j.kml?' The KML shape appears on the map within about 15 minutes.':' <b>The KML file was not saved</b>: the Google script needs updating (see Code.gs).'):''));
     kmlData=kmlName='';$('#aKmlInfo').textContent='';$('#aKmlClr').hidden=true;
     ['aComp','aLocation','aLat','aLng','aStructureOther','aSchemeOther'].forEach(i=>$('#'+i).value='');$('#aStructureOther').hidden=$('#aSchemeOther').hidden=true;photoData='';$('#pPrev').style.display='none';$('#aGpsInfo').textContent='';placeReset();dateReset();autoBeat=beatNow(); // the next photo may replace the beat kept from this record
     reloadSheet();
@@ -762,6 +764,7 @@ function showSaved(id,html){savedId=id;const hid=!rowsFor().some(d=>d.id===id);
   worksMsg(html+(hid?' This work does not match the filters you have set, so it is not in the list. <button type="button" class="btn ghost sm" id="wAll">Clear filters and show it</button>':''));
   if(hid)$('#wAll').onclick=()=>{F={};q='';$('#fq').value='';showSaved(id,html)};
   show('works');render();const el=$('#worksOut .saved');if(el)el.scrollIntoView({block:'center',inline:'nearest'});else window.scrollTo(0,$('#v-works').offsetTop-20)}
+const appOffline=()=>{try{return !!(window.ATROffline&&ATROffline.isOffline())}catch(e){return false}};
 async function saveEdit(v){
   const old=ALL.find(x=>x.id===editId),ask=photoData&&old&&old.pid?await askOldPhoto(old):'keep';
   if(!ask){addMsg('info','Not saved. Press Save changes when you are ready.');return}
@@ -769,7 +772,8 @@ async function saveEdit(v){
   if(ask==='delete'){body.deleteOldPhoto=true;body.oldPhotoId=old.pid}
   $('#aSave').disabled=true;addMsg('info','Saving changes…');
   try{// make sure the Google script knows how to edit; an older version would add a duplicate record instead
-    const g=await (await fetch(ADD_URL)).json();
+    // (without internet the ATR-DBMS app keeps the change and sends it later, so the check is left out)
+    const g=appOffline()?{update:true}:await (await fetch(ADD_URL)).json();
     if(!g.update)throw new Error('the Google Apps Script needs updating before works can be edited (paste the new Code.gs and deploy a new version)');
     const j=await (await fetch(ADD_URL,{method:'POST',body:JSON.stringify(body)})).json();
     if(!j.ok||!j.updated)throw new Error(j.error||'not saved');
