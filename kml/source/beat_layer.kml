@@ -415,11 +415,11 @@
 			</Polygon>
 		</Placemark>
 		<Placemark>
-			<name>Guvalagutta</name>
+			<name>Mangalithanda</name>
 			<styleUrl>#falseColor</styleUrl>
 			<ExtendedData>
 				<SchemaData schemaUrl="#S_circle_abl_latest_SSSSSSD">
-					<SimpleData name="BEAT">Guvalagutta</SimpleData>
+					<SimpleData name="BEAT">Mangalithanda</SimpleData>
 					<SimpleData name="RANGE">Kambalapally</SimpleData>
 					<SimpleData name="DIVISION">Nagarjunasagar</SimpleData>
 					<SimpleData name="CIRCLE">ATR</SimpleData>
