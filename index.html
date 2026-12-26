@@ -338,7 +338,10 @@ setTimeout(()=>{if(!started)start(fromRows(SNAP),'Google Sheets did not answer i
 fetch('kml/works.geojson?t='+Date.now()).then(r=>r.ok?r.json():null).then(g=>{if(g&&g.features){KG=g;if(started)renderMap(rowsFor())}}).catch(()=>{});
 // In the ATR-DBMS app: says so when the records are the copy saved on the phone, not a fresh answer from the sheet
 const sheetSaved=()=>window.ATR_SAVED?ATR_SAVED(sc.src):'';
+/* Only the signed-in officer's own beat, section, range or division (atr-dbms/assets/atr-guard.js) */
+const OWN_AREA=window.ATRScope||{all:true,covers:()=>true,hasPoint:()=>true,filter:l=>l};
 function start(data,msg,saved){
+  data=OWN_AREA.filter(data,d=>({division:d.division,range:d.range,section:d.section,beat:d.beat,lat:d.latN,lon:d.lngN}));
   if(started){if(!window.__reloading||!msg.startsWith('Live'))return;window.__reloading=false;ALL=data;
     [...new Set(ALL.map(d=>d.structure))].sort().forEach((s,i)=>{if(!colorOf[s])colorOf[s]=PAL[Object.keys(colorOf).length%PAL.length]});
     $('#status').textContent=(saved||msg)+' · '+ALL.length+' works';fillAddLists();render();return}
@@ -536,7 +539,7 @@ function fillHier(from){for(let i=from;i<4;i++){const sel=$('#a'+HL[i]);const pr
   sel.innerHTML=`<option value="">${ready?'Select '+HL[i].toLowerCase():'Select '+HL[i-1].toLowerCase()+' first'}</option>`+opts.map(v=>`<option${v===prev?' selected':''}>${esc(v)}</option>`).join('');
   sel.disabled=!ready||!opts.length}}
 HL.slice(0,3).forEach((h,i)=>$('#a'+h).addEventListener('change',()=>fillHier(i+1)));
-fetch('assets/beats.json?t='+Date.now()).then(r=>r.json()).then(j=>{BEATS=j;fillHier(0)}).catch(()=>{$('#aMsg').innerHTML='<div class="msg err">Could not load the division / range / section / beat list. Refresh the page.</div>'});
+fetch('assets/beats.json?t='+Date.now()).then(r=>r.json()).then(j=>{BEATS=OWN_AREA.filter(j,r=>({division:r[0],range:r[1],section:r[2],beat:r[3]}));fillHier(0)}).catch(()=>{$('#aMsg').innerHTML='<div class="msg err">Could not load the division / range / section / beat list. Refresh the page.</div>'});
 fillHier(0);
 const AF=[['Structure','structure'],['Scheme','scheme']];
 function fillAddLists(){for(const[n,k]of AF){const sel=$('#a'+n),prev=sel.value;
